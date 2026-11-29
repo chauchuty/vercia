@@ -4,7 +4,37 @@ import { DEFAULT_INSTITUTION_COLOR, institutionTextColor } from '../domain/insti
 import { Building2, LogOut } from 'lucide-react';
 import type { User, Institution } from '../domain/models';
 import ColorSlider from './ColorSlider';
+import PhoneInput from './PhoneInput';
+import { EMAIL_PATTERN, isValidEmail, isValidPhone } from '../domain/validation';
+import { Field, ValidatedForm, type FieldRules } from './FormValidation';
 import { institutionThemes } from '../domain/themes';
+
+const rules: FieldRules = {
+  institution: (value) => {
+    const name = value.trim();
+    if (!name) return 'Informe o nome da instituição.';
+    if (name.length < 2) return 'O nome precisa ter pelo menos 2 caracteres.';
+    if (name.length > 120) return 'O nome pode ter no máximo 120 caracteres.';
+    return undefined;
+  },
+  acronym: (value) =>
+    /^[A-Za-z0-9]{4}$/.test(value.trim())
+      ? undefined
+      : 'Use exatamente 4 letras ou números, sem espaços.',
+  phone: (value) => {
+    if (!value.trim()) return 'Informe o telefone da instituição.';
+    return isValidPhone(value)
+      ? undefined
+      : 'Informe um telefone válido com DDD, como (11) 91234-5678.';
+  },
+  email: (value) => {
+    if (!value.trim()) return 'Informe o e-mail da instituição.';
+    return isValidEmail(value) ? undefined : 'Informe um e-mail válido, como nome@dominio.com.br.';
+  },
+  address: (value) =>
+    value.trim().length > 200 ? 'O endereço pode ter no máximo 200 caracteres.' : undefined,
+};
+
 interface Props {
   user: User;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -40,20 +70,24 @@ export default function InstitutionSetup({
               : 'Crie uma instituição para organizar sua comunidade escolar.'}
           </p>
           {errorBox}
-          <form onSubmit={onSubmit}>
-            <label>
-              Nome da instituição
+          <ValidatedForm onSubmit={onSubmit} rules={rules}>
+            <Field label="Nome da instituição" name="institution">
               <input
                 name="institution"
                 defaultValue={institution?.name}
                 required
+                minLength={2}
                 maxLength={120}
+                autoComplete="organization"
                 placeholder="Informe o nome da sua instituição"
               />
-            </label>
+            </Field>
             <div className="form-grid">
-              <label>
-                Sigla da instituição
+              <Field
+                label="Sigla da instituição"
+                name="acronym"
+                help="Exatamente 4 letras ou números."
+              >
                 <input
                   name="acronym"
                   required
@@ -63,12 +97,8 @@ export default function InstitutionSetup({
                   value={acronym}
                   onChange={(e) => setAcronym(e.target.value.toUpperCase())}
                   placeholder="Ex.: CHOR"
-                  aria-describedby="acronym-help"
                 />
-                <small id="acronym-help" className="help">
-                  Exatamente 4 letras ou números.
-                </small>
-              </label>
+              </Field>
               <label>
                 Cor de referência
                 <ColorSlider name="color" value={color} onChange={setColor} />
@@ -87,34 +117,35 @@ export default function InstitutionSetup({
                 Define as cores e a ilustração exibidas para as pessoas desta instituição.
               </small>
             </label>
-            <label>
-              Telefone
-              <input
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                defaultValue={institution?.phone || ''}
-              />
-            </label>
-            <label>
-              E-mail
+            <Field label="Telefone" name="phone" help="Informe DDD e número. Ex.: (11) 91234-5678.">
+              <PhoneInput name="phone" required defaultValue={institution?.phone || ''} />
+            </Field>
+            <Field
+              label="E-mail"
+              name="email"
+              help="Use um endereço completo, como nome@dominio.com.br."
+            >
               <input
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
+                maxLength={254}
+                pattern={EMAIL_PATTERN}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="contato@instituicao.com.br"
                 defaultValue={institution?.email || ''}
               />
-            </label>
-            <label>
-              Endereço (opcional)
+            </Field>
+            <Field label="Endereço (opcional)" name="address" help="Máximo de 200 caracteres.">
               <input
                 name="address"
                 autoComplete="street-address"
+                maxLength={200}
                 defaultValue={institution?.address || ''}
               />
-            </label>
+            </Field>
             <div className="institution-preview" aria-label="Prévia da identidade da instituição">
               <span
                 className="institution-symbol"
@@ -130,7 +161,7 @@ export default function InstitutionSetup({
               <Building2 size={17} />
               {institution ? 'Salvar instituição' : 'Criar instituição'}
             </button>
-          </form>
+          </ValidatedForm>
           <p className="help" style={{ marginTop: 20 }}>
             O endereço é opcional e pode ser atualizado depois.
           </p>

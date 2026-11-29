@@ -1,5 +1,16 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { DATABASE_KEY, loadDatabase, saveDatabase, session } from './storage';
+import {
+  DATABASE_KEY,
+  backupFileName,
+  clearRollback,
+  loadDatabase,
+  loadRollback,
+  parseDatabase,
+  saveDatabase,
+  saveRollback,
+  serializeDatabase,
+  session,
+} from './storage';
 import { verifyPassword } from '../application/auth';
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -61,5 +72,147 @@ describe('Inicialização limpa', () => {
     session.set(db.users[0].id);
     expect(loadDatabase()).toEqual(db);
     expect(session.get()).toBe(db.users[0].id);
+  });
+});
+
+describe('Backup dos dados', () => {
+  it('exporta e restaura os mesmos dados', () => {
+    const db = loadDatabase();
+    expect(parseDatabase(serializeDatabase(db))).toEqual(db);
+  });
+  it('rejeita arquivos inválidos, de outra versão ou incompletos', () => {
+    const db = loadDatabase();
+    expect(() => parseDatabase('{')).toThrow('JSON');
+    expect(() => parseDatabase(JSON.stringify({ ...db, version: 1 }))).toThrow('versão');
+    const incomplete = { ...db } as Partial<typeof db>;
+    delete incomplete.notices;
+    expect(() => parseDatabase(JSON.stringify(incomplete))).toThrow('incompleto');
+    expect(() => parseDatabase(JSON.stringify({ ...db, users: [null] }))).toThrow(
+      'registros inválidos',
+    );
+  });
+  it('rejeita backup sem administrador ou com contas inválidas', () => {
+    const db = loadDatabase();
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          users: db.users.map((user) => ({ ...user, isAdministrator: false })),
+        }),
+      ),
+    ).toThrow('administrador');
+    expect(() =>
+      parseDatabase(JSON.stringify({ ...db, users: [{ ...db.users[0], name: '' }] })),
+    ).toThrow('contas de usuário');
+  });
+  it('completa a identidade de instituições antigas ao importar', () => {
+    const db = loadDatabase();
+    const imported = parseDatabase(
+      JSON.stringify({ ...db, institutions: [{ id: 'old', name: 'Colégio Antigo' }] }),
+    );
+    expect(imported.institutions[0]).toMatchObject({
+      acronym: 'COLE',
+      color: '#1c7055',
+    });
+  });
+  it('rejeita ids e e-mails duplicados, telefone inválido e atividades corrompidas', () => {
+    const db = loadDatabase();
+    const user = db.users[0];
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          categories: [{ id: 'same' }, { id: 'same' }],
+        }),
+      ),
+    ).toThrow('duplicados');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          users: [
+            user,
+            { ...user, id: 'outro', isAdministrator: false, email: user.email.toUpperCase() },
+          ],
+        }),
+      ),
+    ).toThrow('e-mails duplicados');
+    expect(() =>
+      parseDatabase(JSON.stringify({ ...db, users: [{ ...user, phone: 123 }] })),
+    ).toThrow('contas de usuário');
+    expect(() =>
+      parseDatabase(JSON.stringify({ ...db, managerActivities: [{ id: 'atividade' }] })),
+    ).toThrow('atividades de gestor');
+  });
+  it('rejeita estruturas inválidas e referências inexistentes', () => {
+    const db = loadDatabase();
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          memberships: [
+            {
+              id: 'vinculo',
+              userId: 'usuario-inexistente',
+              institutionId: 'instituicao-inexistente',
+              role: 'member',
+              active: true,
+              categoryIds: [],
+            },
+          ],
+        }),
+      ),
+    ).toThrow('referências inexistentes');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          categories: [{ id: 'categoria', institutionId: 'x', name: 'Categoria', archived: 'não' }],
+        }),
+      ),
+    ).toThrow('categorias inválidas');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          notices: [
+            {
+              id: 'notificacao',
+              institutionId: 'instituicao-inexistente',
+              authorId: db.users[0].id,
+              title: 'Título',
+              body: 'Mensagem',
+              priority: 'low',
+              requiresConfirmation: false,
+              audience: 'all',
+              categoryIds: [],
+              status: 'published',
+              createdAt: new Date().toISOString(),
+              receipts: [],
+            },
+          ],
+        }),
+      ),
+    ).toThrow('referências inexistentes');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          managerActivities: [
+            { id: 'atividade', userId: 'usuario-inexistente', at: '', description: '' },
+          ],
+        }),
+      ),
+    ).toThrow('referências inexistentes');
+  });
+  it('mantém um snapshot de reversão antes de importar e limpa ao desfazer', () => {
+    const db = loadDatabase();
+    saveRollback(db);
+    expect(loadRollback()).toEqual(db);
+    clearRollback();
+    expect(loadRollback()).toBeNull();
+  });
+  it('gera o nome do arquivo com a data do backup', () => {
+    expect(backupFileName(new Date(2026, 0, 5))).toBe('vercia-backup-2026-01-05.json');
   });
 });

@@ -6,12 +6,15 @@ export function createInstitution(
   acronym: string,
   color: string,
 ): Institution {
+  const normalizedName = name.trim().replace(/\s+/g, ' ');
   const normalizedAcronym = acronym.trim().toUpperCase();
-  if (!name.trim()) throw Error('Informe o nome da instituição.');
+  if (!normalizedName) throw Error('Informe o nome da instituição.');
+  if (normalizedName.length < 2 || normalizedName.length > 120)
+    throw Error('O nome da instituição deve ter entre 2 e 120 caracteres.');
   if (!/^[A-Z0-9]{4}$/.test(normalizedAcronym))
     throw Error('A sigla deve conter exatamente 4 letras ou números.');
   if (!/^#[0-9a-f]{6}$/i.test(color)) throw Error('Selecione uma cor de referência válida.');
-  return { id, name: name.trim(), acronym: normalizedAcronym, color: color.toLowerCase() };
+  return { id, name: normalizedName, acronym: normalizedAcronym, color: color.toLowerCase() };
 }
 export function defaultAcronym(name: string) {
   return name

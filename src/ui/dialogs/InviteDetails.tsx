@@ -1,6 +1,7 @@
 import type { DialogProps } from './types';
 import { Modal } from '../components';
 import { validInvite, membershipIsActive } from '../../application/service';
+import { normalizeEmail } from '../../domain/validation';
 import { date } from '../helpers';
 export default function InviteDetails({
   modal,
@@ -36,7 +37,9 @@ export default function InviteDetails({
   const names = (invite.categoryIds || [])
     .map((id) => categories.find((category) => category.id === id)?.name)
     .filter(Boolean);
-  const account = data.users.find((user) => user.email === invite.email);
+  const account = data.users.find(
+    (user) => normalizeEmail(user.email) === normalizeEmail(invite.email),
+  );
   const hasAccess =
     account && members.some((member) => member.userId === account.id && membershipIsActive(member));
   return (

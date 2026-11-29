@@ -136,6 +136,23 @@ describe('Publicação e ciência', () => {
     db.notices = [{ ...publishNotice(db, 'manager', draft), status: 'archived' }];
     expect(() => recordReceipt(db, 'alice', 'n')).toThrow('acesso');
   });
+  it('normaliza e limita o conteúdo no domínio, inclusive para rascunhos publicados', () => {
+    const db = fixture();
+    const published = publishNotice(db, 'manager', {
+      ...draft,
+      title: '  Reunião   geral  ',
+      body: '  Primeira linha\r\nSegunda linha  ',
+    });
+    expect(published.title).toBe('Reunião geral');
+    expect(published.body).toBe('Primeira linha\nSegunda linha');
+    expect(() => publishNotice(db, 'manager', { ...draft, title: 'Oi' })).toThrow('3 e 160');
+    expect(() => publishNotice(db, 'manager', { ...draft, title: 'x'.repeat(161) })).toThrow(
+      '3 e 160',
+    );
+    expect(() => publishNotice(db, 'manager', { ...draft, body: 'x'.repeat(5001) })).toThrow(
+      '5.000',
+    );
+  });
 });
 describe('Mensagens de notificações', () => {
   const message = {

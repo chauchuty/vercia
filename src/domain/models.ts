@@ -6,6 +6,7 @@ export interface User {
   email: string;
   hash: string;
   salt: string;
+  phone?: string;
   isAdministrator?: boolean;
   isManager?: boolean;
 }

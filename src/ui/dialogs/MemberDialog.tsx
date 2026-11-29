@@ -2,7 +2,15 @@ import PasswordInput from '../PasswordInput';
 import type { DialogProps } from './types';
 import { Modal } from '../components';
 import { input } from '../helpers';
-import { createUser } from '../../application/auth';
+import { createCredentials } from '../../application/auth';
+import { Field, ValidatedForm, type FieldRules } from '../FormValidation';
+
+const passwordRules: FieldRules = {
+  password: (value) => {
+    if (!value) return 'Informe a nova senha.';
+    return value.length >= 8 ? undefined : 'Use uma senha com pelo menos 8 caracteres.';
+  },
+};
 export default function MemberDialog({
   modal,
   manager,
@@ -121,40 +129,35 @@ export default function MemberDialog({
                 A senha é da conta e vale para todas as instituições. Compartilhe a nova senha
                 manualmente com a pessoa.
               </p>
-              <form
+              <ValidatedForm
+                rules={passwordRules}
                 onSubmit={(e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
                   run(async () => {
                     manage();
-                    const credentials = await createUser(u.name, u.email, input(f, 'password'));
+                    const credentials = await createCredentials(input(f, 'password'));
                     commit({
                       ...data,
-                      users: data.users.map((x) =>
-                        x.id === u.id
-                          ? { ...x, hash: credentials.hash, salt: credentials.salt }
-                          : x,
-                      ),
+                      users: data.users.map((x) => (x.id === u.id ? { ...x, ...credentials } : x)),
                     });
                     close();
                     notify('Senha redefinida. Oriente a pessoa a alterá-la após entrar.');
                   });
                 }}
               >
-                <label>
-                  Nova senha
+                <Field label="Nova senha" name="password" help="Mínimo de 8 caracteres.">
                   <PasswordInput
                     name="password"
-
                     minLength={8}
                     required
                     autoComplete="new-password"
                   />
-                </label>
+                </Field>
                 <button className="secondary" disabled={busy}>
                   Redefinir senha da conta
                 </button>
-              </form>
+              </ValidatedForm>
             </Modal>
           );
         })()}

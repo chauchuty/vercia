@@ -1,4 +1,5 @@
 import type { Database, Membership, Notice, Invite, NoticeMessage } from '../domain/models';
+import { assertNoticeContent, assertNoticeMessage } from '../domain/content';
 export function membershipIsActive(m: Membership, now = new Date()) {
   if (!m.active) return false;
   if (!m.validUntil) return true;
@@ -44,7 +45,7 @@ export function recipients(db: Database, notice: Notice): Membership[] {
 export function publishNotice(db: Database, userId: string, notice: Notice): Notice {
   requireManager(db, userId, notice.institutionId);
   if (notice.status !== 'draft') throw Error('Somente rascunhos podem ser publicados.');
-  if (!notice.title.trim() || !notice.body.trim()) throw Error('Preencha título e mensagem.');
+  const content = assertNoticeContent(notice.title, notice.body);
   const audience = recipients(db, notice);
   if (
     notice.audience === 'individuals' &&
@@ -56,6 +57,7 @@ export function publishNotice(db: Database, userId: string, notice: Notice): Not
   if (!audience.length) throw Error('Nenhum destinatário ativo selecionado.');
   return {
     ...notice,
+    ...content,
     status: 'published',
     publishedAt: new Date().toISOString(),
     receipts: audience.map((m) => ({ userId: m.userId })),
@@ -74,7 +76,7 @@ export function editPublishedNotice(
     original.institutionId !== changes.institutionId
   )
     throw Error('Notificação inválida para edição.');
-  if (!changes.title.trim() || !changes.body.trim()) throw Error('Preencha título e mensagem.');
+  changes = { ...changes, ...assertNoticeContent(changes.title, changes.body) };
   const idsEqual = (a: string[] = [], b: string[] = []) =>
     [...new Set(a)].sort().join('\u0000') === [...new Set(b)].sort().join('\u0000');
   const audienceChanged =
@@ -174,8 +176,7 @@ export function sendNoticeMessage(
   const notice = db.notices.find((n) => n.id === noticeId);
   if (!notice || notice.status !== 'published')
     throw Error('A conversa está disponível em notificações publicadas.');
-  const body = message.body.trim();
-  if (!body || body.length > 2000) throw Error('Escreva uma mensagem de até 2.000 caracteres.');
+  const body = assertNoticeMessage(message.body);
   if (message.authorId !== actorId) throw Error('Autor inválido.');
   const recipient = activeMembership(db, message.threadUserId, notice.institutionId);
   if (!recipient || !notice.receipts.some((receipt) => receipt.userId === message.threadUserId))

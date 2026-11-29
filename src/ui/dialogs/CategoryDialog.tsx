@@ -3,7 +3,19 @@ import { Modal } from '../components';
 import { uid, input } from '../helpers';
 import { categoryIcons, categoryColor, type CategoryIconName } from '../categoryIcons';
 import ColorSlider from '../ColorSlider';
+import { Field, ValidatedForm, type FieldRules } from '../FormValidation';
+import { assertCategoryName } from '../../domain/content';
 import { useEffect, useState } from 'react';
+
+const rules: FieldRules = {
+  name: (value) => {
+    const name = value.trim();
+    if (!name) return 'Informe o nome da categoria.';
+    if (name.length < 2) return 'O nome precisa ter pelo menos 2 caracteres.';
+    if (name.length > 80) return 'O nome pode ter no máximo 80 caracteres.';
+    return undefined;
+  },
+};
 export default function CategoryDialog({
   modal,
   manager,
@@ -43,14 +55,14 @@ export default function CategoryDialog({
     <>
       {modal === 'category' && manager && (
         <Modal title={selected ? 'Gerenciar categoria' : 'Nova categoria'} onClose={close}>
-          <form
+          <ValidatedForm
+            rules={rules}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               run(() => {
                 manage();
-                const name = input(f, 'name');
-                if (!name) throw Error('Informe o nome.');
+                const name = assertCategoryName(input(f, 'name'));
                 if (
                   categories.some(
                     (c) => c.id !== selected && c.name.toLowerCase() === name.toLowerCase(),
@@ -77,15 +89,16 @@ export default function CategoryDialog({
             }}
           >
             {errorBox}
-            <label>
-              Nome da categoria
+            <Field label="Nome da categoria" name="name" help="Entre 2 e 80 caracteres.">
               <input
                 name="name"
                 required
+                minLength={2}
+                maxLength={80}
                 defaultValue={categories.find((c) => c.id === selected)?.name}
                 placeholder="Ex.: Professores"
               />
-            </label>
+            </Field>
             <fieldset className="category-icon-picker">
               <legend>Ícone da categoria</legend>
               <div className="category-icon-options">
@@ -127,7 +140,7 @@ export default function CategoryDialog({
             <button className="primary" disabled={busy}>
               Salvar categoria
             </button>
-          </form>
+          </ValidatedForm>
         </Modal>
       )}
     </>

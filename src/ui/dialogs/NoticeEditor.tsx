@@ -2,8 +2,25 @@ import type { DialogProps } from './types';
 import { Modal } from '../components';
 import { priorities } from '../../domain/models';
 import { Send, Trash2 } from 'lucide-react';
+import { Field, ValidatedForm, type FieldRules } from '../FormValidation';
 import { useEffect, useState } from 'react';
 import { membershipIsActive } from '../../application/service';
+
+const rules: FieldRules = {
+  title: (value) => {
+    const title = value.trim();
+    if (!title) return 'Informe o título da notificação.';
+    if (title.length < 3) return 'O título precisa ter pelo menos 3 caracteres.';
+    if (title.length > 160) return 'O título pode ter no máximo 160 caracteres.';
+    return undefined;
+  },
+  body: (value) => {
+    const body = value.trim();
+    if (!body) return 'Escreva a mensagem da notificação.';
+    if (body.length > 5000) return 'A mensagem pode ter no máximo 5.000 caracteres.';
+    return undefined;
+  },
+};
 export default function NoticeEditor({
   modal,
   manager,
@@ -74,28 +91,28 @@ export default function NoticeEditor({
           }
           onClose={close}
         >
-          <form onSubmit={saveNotice}>
+          <ValidatedForm onSubmit={saveNotice} rules={rules}>
             {errorBox}
-            <label>
-              Título
+            <Field label="Título" name="title" help="Entre 3 e 160 caracteres.">
               <input
                 name="title"
                 required
+                minLength={3}
                 maxLength={160}
                 defaultValue={currentNotice?.title}
                 placeholder="Sobre o que vamos conversar?"
               />
-            </label>
-            <label>
-              Mensagem
+            </Field>
+            <Field label="Mensagem" name="body" help="Máximo de 5.000 caracteres.">
               <textarea
                 name="body"
                 required
                 rows={6}
+                maxLength={5000}
                 defaultValue={currentNotice?.body}
                 placeholder="Escreva uma mensagem clara para sua comunidade…"
               />
-            </label>
+            </Field>
             <div className="form-grid">
               <label>
                 Prioridade
@@ -240,7 +257,7 @@ export default function NoticeEditor({
                   : 'Publicar notificação'}
               </button>
             </div>
-          </form>
+          </ValidatedForm>
         </Modal>
       )}
     </>

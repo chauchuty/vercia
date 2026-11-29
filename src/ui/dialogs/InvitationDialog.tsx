@@ -1,9 +1,38 @@
 import type { DialogProps } from './types';
 import { Modal } from '../components';
 import { uid, input } from '../helpers';
-import { normalizeEmail } from '../../application/auth';
+import {
+  EMAIL_PATTERN,
+  assertValidEmail,
+  isValidEmail,
+  normalizeEmail,
+} from '../../domain/validation';
+import { Field, ValidatedForm, type FieldRules } from '../FormValidation';
 import { validInvite, membershipIsActive } from '../../application/service';
 import { Link } from 'lucide-react';
+
+const rules: FieldRules = {
+  email: (value) => {
+    if (!value.trim()) return 'Informe o e-mail da pessoa convidada.';
+    return isValidEmail(value) ? undefined : 'Informe um e-mail válido, como pessoa@exemplo.com.';
+  },
+  validUntil: (value) => {
+    if (!value) return undefined;
+    const [year, month, day] = value.split('-').map(Number);
+    const selected = new Date(year, month - 1, day);
+    if (
+      selected.getFullYear() !== year ||
+      selected.getMonth() !== month - 1 ||
+      selected.getDate() !== day
+    )
+      return 'Informe uma data válida.';
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return selected.getTime() < today.getTime()
+      ? 'A validade do acesso não pode estar no passado.'
+      : undefined;
+  },
+};
 export default function InvitationDialog({
   modal,
   manager,
@@ -44,13 +73,15 @@ export default function InvitationDialog({
     <>
       {modal === 'invite' && manager && (
         <Modal title="Convidar pessoa" onClose={close}>
-          <form
+          <ValidatedForm
+            rules={rules}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               run(() => {
                 manage();
-                const email = normalizeEmail(input(f, 'email'));
+                const email = assertValidEmail(input(f, 'email'));
+                const normalizedEmail = normalizeEmail(email);
                 const validUntil = input(f, 'validUntil');
                 if (
                   validUntil &&
@@ -65,7 +96,7 @@ export default function InvitationDialog({
                   })
                 )
                   throw Error('A validade do acesso não pode estar no passado.');
-                const u = data.users.find((u) => u.email === email);
+                const u = data.users.find((u) => normalizeEmail(u.email) === normalizedEmail);
                 if (
                   u &&
                   (u.isAdministrator ||
@@ -75,7 +106,9 @@ export default function InvitationDialog({
                   throw Error('Administradores e gestores não podem ser convidados como usuários.');
                 if (u && members.some((m) => m.userId === u.id && membershipIsActive(m)))
                   throw Error('Esta pessoa já participa da instituição.');
-                if (invites.some((i) => i.email === email && validInvite(i)))
+                if (
+                  invites.some((i) => normalizeEmail(i.email) === normalizedEmail && validInvite(i))
+                )
                   throw Error('Já existe um convite pendente para este e-mail.');
                 commit({
                   ...data,
@@ -106,16 +139,24 @@ export default function InvitationDialog({
             <p className="muted">
               O convite é exclusivo para o e-mail informado. Compartilhe o link manualmente.
             </p>
-            <label>
-              E-mail
+            <Field
+              label="E-mail"
+              name="email"
+              help="Use um endereço completo, com @ e domínio. Ex.: pessoa@exemplo.com."
+            >
               <input
                 type="email"
                 name="email"
                 required
+                maxLength={254}
+                pattern={EMAIL_PATTERN}
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 defaultValue={invites.find((i) => i.id === selected)?.email || ''}
                 placeholder="pessoa@exemplo.com"
               />
-            </label>
+            </Field>
             <label>
               Validade do convite
               <select name="minutes">
@@ -125,15 +166,17 @@ export default function InvitationDialog({
                 <option value="30">30 minutos</option>
               </select>
             </label>
-            <label>
-              Validade do acesso do usuário (opcional)
+            <Field
+              label="Validade do acesso do usuário (opcional)"
+              name="validUntil"
+              help="O acesso termina às 23:59 do dia selecionado."
+            >
               <input
                 type="date"
                 name="validUntil"
                 defaultValue={invites.find((i) => i.id === selected)?.validUntil || ''}
               />
-              <small className="help">O acesso termina às 23:59 do dia selecionado.</small>
-            </label>
+            </Field>
             <fieldset>
               <legend>Categorias do usuário</legend>
               {categories
@@ -159,7 +202,7 @@ export default function InvitationDialog({
               <Link size={17} />
               Gerar convite
             </button>
-          </form>
+          </ValidatedForm>
         </Modal>
       )}
     </>

@@ -52,6 +52,8 @@ import {
   editPublishedNotice,
 } from '../application/service';
 import { uid, date, input } from './helpers';
+import { assertValidEmail, assertValidName, assertValidPhone } from '../domain/validation';
+import { assertInstitutionAddress, assertNoticeContent } from '../domain/content';
 export default function App() {
   const [initial] = useState(() => {
     try {
@@ -61,7 +63,13 @@ export default function App() {
     }
   });
   const [db, setDb] = useState<Database | null>(initial.db);
-  const [userId, setUserId] = useState(session.get);
+  const [userId, setUserId] = useState(() => {
+    const id = session.get();
+    if (!id) return null;
+    if (initial.db?.users.some((user) => user.id === id)) return id;
+    session.clear();
+    return null;
+  });
   const [institutionId, setInstitutionId] = useState('');
   const [creatingInstitution, setCreatingInstitution] = useState(false);
   const [editingInstitution, setEditingInstitution] = useState(false);
@@ -134,6 +142,10 @@ export default function App() {
     }
     saveDatabase(next);
     setDb(next);
+    if (userId && !next.users.some((user) => user.id === userId)) {
+      session.clear();
+      setUserId(null);
+    }
   }
   async function run(action: () => void | Promise<void>) {
     setError('');
@@ -183,18 +195,18 @@ export default function App() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     await run(async () => {
-      const u = data.users.find((u) => u.email === normalizeEmail(input(f, 'email')));
+      const u = data.users.find(
+        (u) => normalizeEmail(u.email) === normalizeEmail(input(f, 'email')),
+      );
       if (!u || !(await verifyPassword(u, input(f, 'password'))))
         throw Error('E-mail ou senha incorretos.');
       login(u);
     });
   }
   function institutionContact(form: FormData) {
-    const phone = input(form, 'phone');
-    const email = input(form, 'email');
-    if (!phone) throw Error('Informe o telefone da instituição.');
-    if (!email) throw Error('Informe o e-mail da instituição.');
-    return { phone, email, address: input(form, 'address') };
+    const phone = assertValidPhone(input(form, 'phone'));
+    const email = assertValidEmail(input(form, 'email'));
+    return { phone, email, address: assertInstitutionAddress(input(form, 'address')) };
   }
   async function setup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -257,7 +269,9 @@ export default function App() {
       let u = user;
       let users = data.users;
       if (!u) {
-        const existing = users.find((u) => u.email === invite.email);
+        const existing = users.find(
+          (u) => normalizeEmail(u.email) === normalizeEmail(invite.email),
+        );
         if (existing) {
           if (!(await verifyPassword(existing, input(f, 'password'))))
             throw Error('Senha incorreta para a conta convidada.');
@@ -267,7 +281,8 @@ export default function App() {
           users = [...users, u];
         }
       }
-      if (u.email !== invite.email) throw Error('Entre com a conta do e-mail convidado.');
+      if (normalizeEmail(u.email) !== normalizeEmail(invite.email))
+        throw Error('Entre com a conta do e-mail convidado.');
       if (
         u.isAdministrator ||
         u.isManager ||
@@ -360,11 +375,16 @@ export default function App() {
             const form = new FormData(e.currentTarget);
             const element = e.currentTarget;
             run(async () => {
-              const email = normalizeEmail(input(form, 'email'));
-              if (data.users.some((u) => u.email === email))
+              const name = assertValidName(input(form, 'name'));
+              const email = assertValidEmail(input(form, 'email'));
+              if (data.users.some((u) => normalizeEmail(u.email) === email))
                 throw Error('Já existe uma conta com este e-mail.');
-              const created = await createUser(input(form, 'name'), email, input(form, 'password'));
-              if (!created.name) throw Error('Informe o nome do gestor.');
+              const created = await createUser(
+                name,
+                email,
+                input(form, 'password'),
+                input(form, 'phone'),
+              );
               commit({ ...data, users: [...data.users, { ...created, isManager: true }] });
               element.reset();
             });
@@ -502,12 +522,13 @@ export default function App() {
       manage();
       const old = selected ? notices.find((n) => n.id === selected) : undefined;
       const editingPublished = !!old && old.status !== 'draft';
+      const content = assertNoticeContent(input(f, 'title'), input(f, 'body'));
       let notice: Notice = {
         id: old?.id || uid(),
         institutionId: inst,
         authorId: actor.id,
-        title: input(f, 'title'),
-        body: input(f, 'body'),
+        title: content.title,
+        body: content.body,
         priority: input(f, 'priority') as Priority,
         requiresConfirmation: f.has('confirmation'),
         audience: input(f, 'audience') as 'all' | 'categories' | 'individuals',
@@ -870,7 +891,10 @@ export default function App() {
                                     </span>
                                     <div>
                                       <strong>{u.name}</strong>
-                                      <small>{u.email}</small>
+                                      <small>
+                                        {u.email}
+                                        {u.phone ? ` · ${u.phone}` : ''}
+                                      </small>
                                     </div>
                                   </div>
                                 </td>
