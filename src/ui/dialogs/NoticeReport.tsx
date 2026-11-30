@@ -2,9 +2,10 @@ import type { DialogProps } from './types';
 import { Modal, PriorityIcon } from '../components';
 import { date } from '../helpers';
 import { priorities } from '../../domain/models';
-import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Download, Pencil } from 'lucide-react';
 import { Pagination, usePagination } from '../Pagination';
 import NoticeConversation from '../NoticeConversation';
+import { noticeReportCsv, reportFileName } from '../../application/reports';
 export default function NoticeReport({
   modal,
   manager,
@@ -36,6 +37,20 @@ export default function NoticeReport({
   | 'notify'
 >) {
   const pagination = usePagination(currentNotice?.receipts || [], currentNotice?.id || '');
+  function exportCsv() {
+    if (!currentNotice) return;
+    const blob = new Blob(['\ufeff' + noticeReportCsv(currentNotice, data.users)], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = reportFileName(currentNotice.title);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return (
     <>
       {modal === 'report' && currentNotice && manager && (
@@ -78,6 +93,9 @@ export default function NoticeReport({
           <div className="modal-actions">
             <button className="secondary" onClick={() => openModal('compose', currentNotice.id)}>
               <Pencil size={16} /> Editar notificação
+            </button>
+            <button type="button" className="secondary" onClick={exportCsv}>
+              <Download size={16} /> Exportar acompanhamento
             </button>
           </div>
           {currentNotice.status === 'archived' && (

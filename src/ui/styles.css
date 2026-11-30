@@ -3889,3 +3889,11 @@ html[data-theme='dark'] .tutorial-dots span.active {
     justify-content: center;
   }
 }
+.pixel-notice-text .new-reply {
+  background: var(--accent);
+  color: #fff;
+}
+html[data-theme='dark'] .pixel-notice-text .new-reply {
+  background: #9bd6b1;
+  color: #14251c;
+}

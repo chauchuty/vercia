@@ -5,7 +5,16 @@ import { getInstitutionTheme } from '../domain/themes';
 import { Empty, PriorityIcon } from './components';
 import ThemeToggle from './ThemeToggle';
 
-type Filter = 'all' | 'unread' | 'pending';
+type Filter = 'all' | 'unread' | 'pending' | 'replies';
+
+function hasUnreadReply(notice: Notice, userId: string, openedAt?: string) {
+  return (notice.messages || []).some(
+    (message) =>
+      message.threadUserId === userId &&
+      message.authorId !== userId &&
+      (!openedAt || message.createdAt > openedAt),
+  );
+}
 interface Props {
   user: User;
   data: Database;
@@ -45,7 +54,9 @@ export default function UserWorkspace({
       const receipt = n.receipts.find((r) => r.userId === user.id);
       return (
         filter === 'all' ||
-        (filter === 'unread' ? !receipt?.openedAt : n.requiresConfirmation && !receipt?.confirmedAt)
+        (filter === 'unread' && !receipt?.openedAt) ||
+        (filter === 'pending' && n.requiresConfirmation && !receipt?.confirmedAt) ||
+        (filter === 'replies' && hasUnreadReply(n, user.id, receipt?.openedAt))
       );
     })
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
@@ -53,6 +64,7 @@ export default function UserWorkspace({
     { id: 'all', label: 'Todas' },
     { id: 'unread', label: 'Não lidas' },
     { id: 'pending', label: 'Pendentes' },
+    { id: 'replies', label: 'Com resposta' },
   ];
   return (
     <div className="user-workspace pixel-workspace" style={style}>
@@ -129,6 +141,7 @@ export default function UserWorkspace({
               <ul className="personal-notice-list">
                 {visible.map((notice) => {
                   const receipt = notice.receipts.find((r) => r.userId === user.id);
+                  const hasReply = hasUnreadReply(notice, user.id, receipt?.openedAt);
                   const publishedAt = notice.publishedAt || notice.createdAt;
                   const publishedDate = new Date(publishedAt);
                   const today = new Date();
@@ -148,6 +161,7 @@ export default function UserWorkspace({
                           {notice.requiresConfirmation && !receipt?.confirmedAt && (
                             <small>Ciência pendente</small>
                           )}
+                          {hasReply && <small className="new-reply">Nova resposta</small>}
                           {!receipt?.openedAt && <small>Não lida</small>}
                         </span>
                         <span className="pixel-notice-meta">
