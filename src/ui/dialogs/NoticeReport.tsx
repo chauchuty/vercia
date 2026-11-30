@@ -1,8 +1,8 @@
 import type { DialogProps } from './types';
 import { Modal, PriorityIcon } from '../components';
-import { date } from '../helpers';
+import { date, uid } from '../helpers';
 import { priorities } from '../../domain/models';
-import { Archive, ArchiveRestore, Download, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, Download, Pencil } from 'lucide-react';
 import { Pagination, usePagination } from '../Pagination';
 import NoticeConversation from '../NoticeConversation';
 import { noticeReportCsv, reportFileName } from '../../application/reports';
@@ -51,6 +51,25 @@ export default function NoticeReport({
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function duplicateNotice() {
+    if (!currentNotice) return;
+    run(() => {
+      manage();
+      const copy = {
+        ...currentNotice,
+        id: uid(),
+        status: 'draft' as const,
+        createdAt: new Date().toISOString(),
+        publishedAt: undefined,
+        receipts: [],
+        messages: [],
+        revisions: [],
+      };
+      commit({ ...data, notices: [copy, ...data.notices] });
+      notify('Notificação duplicada como rascunho.');
+      openModal('compose', copy.id);
+    });
+  }
   return (
     <>
       {modal === 'report' && currentNotice && manager && (
@@ -96,6 +115,9 @@ export default function NoticeReport({
             </button>
             <button type="button" className="secondary" onClick={exportCsv}>
               <Download size={16} /> Exportar acompanhamento
+            </button>
+            <button type="button" className="secondary" onClick={duplicateNotice}>
+              <Copy size={16} /> Duplicar como rascunho
             </button>
           </div>
           {currentNotice.status === 'archived' && (

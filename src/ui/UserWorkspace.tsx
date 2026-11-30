@@ -1,4 +1,12 @@
-import { Bell, ChevronRight, UserRound, Home, MessageSquareText, Building2 } from 'lucide-react';
+import {
+  Bell,
+  ChevronRight,
+  UserRound,
+  Home,
+  MessageSquareText,
+  Building2,
+  Search,
+} from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import type { Database, Institution, Membership, Notice, User } from '../domain/models';
 import { getInstitutionTheme } from '../domain/themes';
@@ -36,6 +44,7 @@ export default function UserWorkspace({
   onAccount,
 }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
   const theme = getInstitutionTheme(institution?.theme);
   const style = {
     '--accent': theme.color,
@@ -49,14 +58,17 @@ export default function UserWorkspace({
   const pending = published.filter(
     (n) => n.requiresConfirmation && !n.receipts.find((r) => r.userId === user.id)?.confirmedAt,
   ).length;
+  const term = search.trim().toLowerCase();
   const visible = published
     .filter((n) => {
       const receipt = n.receipts.find((r) => r.userId === user.id);
+      const matchesSearch = !term || `${n.title} ${n.body}`.toLowerCase().includes(term);
       return (
-        filter === 'all' ||
-        (filter === 'unread' && !receipt?.openedAt) ||
-        (filter === 'pending' && n.requiresConfirmation && !receipt?.confirmedAt) ||
-        (filter === 'replies' && hasUnreadReply(n, user.id, receipt?.openedAt))
+        matchesSearch &&
+        (filter === 'all' ||
+          (filter === 'unread' && !receipt?.openedAt) ||
+          (filter === 'pending' && n.requiresConfirmation && !receipt?.confirmedAt) ||
+          (filter === 'replies' && hasUnreadReply(n, user.id, receipt?.openedAt)))
       );
     })
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt));
@@ -124,6 +136,15 @@ export default function UserWorkspace({
                 {published.length} {published.length === 1 ? 'mensagem' : 'mensagens'}
               </span>
             </div>
+            <div className="pixel-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                aria-label="Buscar mensagens"
+                placeholder="Buscar por título ou conteúdo…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
             <div className="user-filters" role="group" aria-label="Filtrar notificações">
               {filters.map((option) => (
                 <button
@@ -175,16 +196,20 @@ export default function UserWorkspace({
               </ul>
             ) : (
               <div className="user-empty">
-                <Bell size={22} />
+                {term ? <Search size={22} /> : <Bell size={22} />}
                 <strong>
-                  {filter === 'all'
-                    ? 'Nenhuma notificação por enquanto'
-                    : 'Nenhuma notificação nesta lista'}
+                  {term
+                    ? 'Nenhuma mensagem encontrada'
+                    : filter === 'all'
+                      ? 'Nenhuma notificação por enquanto'
+                      : 'Nenhuma notificação nesta lista'}
                 </strong>
                 <p>
-                  {filter === 'all'
-                    ? 'As mensagens da sua instituição aparecerão aqui.'
-                    : 'Escolha outro filtro para ver suas mensagens.'}
+                  {term
+                    ? 'Tente outro termo ou limpe a busca.'
+                    : filter === 'all'
+                      ? 'As mensagens da sua instituição aparecerão aqui.'
+                      : 'Escolha outro filtro para ver suas mensagens.'}
                 </p>
               </div>
             )}

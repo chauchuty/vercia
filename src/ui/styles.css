@@ -3897,3 +3897,33 @@ html[data-theme='dark'] .pixel-notice-text .new-reply {
   background: #9bd6b1;
   color: #14251c;
 }
+.pixel-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.pixel-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.pixel-search input {
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.pixel-search input:focus {
+  outline: none;
+}
+html[data-theme='dark'] .pixel-search input::placeholder {
+  color: #8fa6b8;
+}
