@@ -6,6 +6,7 @@ import {
   MessageSquareText,
   Building2,
   Search,
+  Tags,
 } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import type { Database, Institution, Membership, Notice, User } from '../domain/models';
@@ -45,6 +46,7 @@ export default function UserWorkspace({
 }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
   const theme = getInstitutionTheme(institution?.theme);
   const style = {
     '--accent': theme.color,
@@ -58,13 +60,19 @@ export default function UserWorkspace({
   const pending = published.filter(
     (n) => n.requiresConfirmation && !n.receipts.find((r) => r.userId === user.id)?.confirmedAt,
   ).length;
+  const activeCategories = data.categories.filter(
+    (item) => item.institutionId === institution?.id && !item.archived,
+  );
   const term = search.trim().toLowerCase();
+  const hasFilters = !!term || !!category;
   const visible = published
     .filter((n) => {
       const receipt = n.receipts.find((r) => r.userId === user.id);
       const matchesSearch = !term || `${n.title} ${n.body}`.toLowerCase().includes(term);
+      const matchesCategory = !category || n.categoryIds.includes(category);
       return (
         matchesSearch &&
+        matchesCategory &&
         (filter === 'all' ||
           (filter === 'unread' && !receipt?.openedAt) ||
           (filter === 'pending' && n.requiresConfirmation && !receipt?.confirmedAt) ||
@@ -99,6 +107,7 @@ export default function UserWorkspace({
                 value={institution.id}
                 onChange={(e) => {
                   setFilter('all');
+                  setCategory('');
                   onInstitutionChange(e.target.value);
                 }}
               >
@@ -145,6 +154,23 @@ export default function UserWorkspace({
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
+            {activeCategories.length > 0 && (
+              <label className="pixel-category-filter">
+                <Tags size={15} aria-hidden="true" />
+                <select
+                  aria-label="Filtrar por categoria"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                >
+                  <option value="">Todas as categorias</option>
+                  {activeCategories.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="user-filters" role="group" aria-label="Filtrar notificações">
               {filters.map((option) => (
                 <button
@@ -196,17 +222,17 @@ export default function UserWorkspace({
               </ul>
             ) : (
               <div className="user-empty">
-                {term ? <Search size={22} /> : <Bell size={22} />}
+                {hasFilters ? <Search size={22} /> : <Bell size={22} />}
                 <strong>
-                  {term
+                  {hasFilters
                     ? 'Nenhuma mensagem encontrada'
                     : filter === 'all'
                       ? 'Nenhuma notificação por enquanto'
                       : 'Nenhuma notificação nesta lista'}
                 </strong>
                 <p>
-                  {term
-                    ? 'Tente outro termo ou limpe a busca.'
+                  {hasFilters
+                    ? 'Tente outro termo, categoria ou filtro.'
                     : filter === 'all'
                       ? 'As mensagens da sua instituição aparecerão aqui.'
                       : 'Escolha outro filtro para ver suas mensagens.'}

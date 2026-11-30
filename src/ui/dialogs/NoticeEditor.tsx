@@ -1,7 +1,7 @@
 import type { DialogProps } from './types';
 import { Modal } from '../components';
 import { priorities } from '../../domain/models';
-import { Send, Trash2 } from 'lucide-react';
+import { Send, Trash2, Users } from 'lucide-react';
 import { Field, ValidatedForm, type FieldRules } from '../FormValidation';
 import { useEffect, useState } from 'react';
 import { membershipIsActive } from '../../application/service';
@@ -61,12 +61,14 @@ export default function NoticeEditor({
   const [audience, setAudience] = useState<'all' | 'categories' | 'individuals'>('all');
   const [search, setSearch] = useState('');
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [schedule, setSchedule] = useState('');
   useEffect(() => {
     if (modal === 'compose') {
       setAudience(currentNotice?.audience || 'all');
       setSearch('');
       setSelectedPeople(currentNotice?.recipientIds || []);
+      setSelectedCategories(currentNotice?.categoryIds || []);
       setSchedule(localDateTime(currentNotice?.scheduledAt));
     }
   }, [modal, selected]);
@@ -83,6 +85,17 @@ export default function NoticeEditor({
         'pt-BR',
       ),
     );
+  const activeMembers = members.filter((member) => membershipIsActive(member));
+  const audienceCount = new Set(
+    activeMembers
+      .filter((member) => {
+        if (audience === 'all') return true;
+        if (audience === 'categories')
+          return member.categoryIds.some((id) => selectedCategories.includes(id));
+        return member.role === 'member' && selectedPeople.includes(member.userId);
+      })
+      .map((member) => member.userId),
+  ).size;
   const normalize = (value: string) =>
     value
       .normalize('NFD')
@@ -154,6 +167,12 @@ export default function NoticeEditor({
                 </select>
               </label>
             </div>
+            <p className={`audience-summary${audienceCount ? '' : ' empty'}`} role="status">
+              <Users size={15} aria-hidden="true" />
+              {audienceCount
+                ? `${audienceCount} ${audienceCount === 1 ? 'destinatário ativo' : 'destinatários ativos'}`
+                : 'Nenhum destinatário ativo selecionado'}
+            </p>
             <fieldset hidden={audience !== 'categories'}>
               <legend>
                 Categorias <small>Usadas apenas ao selecionar categorias acima</small>
@@ -166,7 +185,12 @@ export default function NoticeEditor({
                       type="checkbox"
                       name="categories"
                       value={c.id}
-                      defaultChecked={currentNotice?.categoryIds.includes(c.id)}
+                      checked={selectedCategories.includes(c.id)}
+                      onChange={(event) =>
+                        setSelectedCategories((ids) =>
+                          event.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id),
+                        )
+                      }
                     />
                     {c.name}
                     {c.archived ? ' · arquivada' : ''}
