@@ -47,7 +47,7 @@ O Vercia pode usar um banco no Firestore para compartilhar a mesma base entre di
 3. Publique as regras de segurança com `npx firebase-tools deploy --only firestore:rules` (ou cole o conteúdo de `firestore.rules` no Console). Elas exigem uma sessão do Firebase e bloqueiam qualquer outra coleção.
 4. Rode `npm run firebase:check` para confirmar login anônimo e acesso ao documento; depois `npm run dev`. A base inteira fica no documento `databases/vercia` (configurável por `VITE_FIREBASE_DATABASE_DOC`) e é sincronizada em tempo real entre as abas e dispositivos abertos.
 
-A cópia local continua sendo gravada como cache/fallback: se o Firestore estiver indisponível, o app segue lendo e escrevendo neste navegador. Abra a URL com `?local=1` para forçar o modo somente-local (os testes E2E usam esse modo para não tocar no banco compartilhado).
+A cópia local continua sendo gravada como cache/fallback: o app espera a leitura inicial do Firestore (tela “Conectando ao banco compartilhado…”) antes de liberar o uso; se essa leitura falhar, ele entra em modo local e **não envia** alterações ao Firestore, para não sobrescrever dados de outros usuários. Abra a URL com `?local=1` para forçar o modo somente-local (os testes E2E usam esse modo para não tocar no banco compartilhado).
 
 Limitações atuais do modo compartilhado: a autenticação do Firebase é anônima, então as regras só garantem que há uma sessão — a separação entre administrador, gestores e usuários acontece na aplicação. A base é salva como um único documento, sujeito ao limite de 1 MiB do Firestore e à regra de “última gravação vence”. As próximas etapas migram a autenticação para e-mail/senha do Firebase e dividem os dados em coleções com regras por perfil.
 

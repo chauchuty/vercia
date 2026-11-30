@@ -86,6 +86,9 @@ export default function App() {
   const [syncState, setSyncState] = useState<'local' | 'connecting' | 'online' | 'offline'>(
     remoteDatabase.enabled ? 'connecting' : 'local',
   );
+  // Só gravamos no banco compartilhado depois de carregar a versão do servidor;
+  // caso contrário a cópia local antiga poderia sobrescrever dados de outros usuários.
+  const [remoteReady, setRemoteReady] = useState(!remoteDatabase.enabled);
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
@@ -120,20 +123,33 @@ export default function App() {
       saveDatabase(next);
       setDb(next);
       setSyncState('online');
+      setRemoteReady(true);
       const id = session.get();
       if (id && !next.users.some((user) => user.id === id)) {
         session.clear();
         setUserId(null);
       }
     };
-    remoteDatabase
-      .load()
+    const timeout = new Promise<never>((_, reject) => {
+      window.setTimeout(
+        () => reject(Error('Tempo esgotado ao carregar o banco compartilhado.')),
+        15000,
+      );
+    });
+    Promise.race([remoteDatabase.load(), timeout])
       .then(async (remote) => {
         if (!active) return;
-        if (remote) return apply(remote);
+        if (remote) {
+          apply(remote);
+          setRemoteReady(true);
+          return;
+        }
         // Primeiro acesso ao projeto: publica a base local como semente.
         if (initial.db) await remoteDatabase.save(initial.db);
-        if (active) setSyncState('online');
+        if (active) {
+          setRemoteReady(true);
+          setSyncState('online');
+        }
       })
       .catch((e: Error) => {
         if (active) {
@@ -158,13 +174,13 @@ export default function App() {
       const next = publishScheduledNotices(db);
       if (next === db) return;
       saveDatabase(next);
-      void remoteDatabase.save(next).catch(() => {});
+      if (remoteReady) void remoteDatabase.save(next).catch(() => {});
       setDb(next);
     };
     publishDue();
     const timer = window.setInterval(publishDue, 30000);
     return () => window.clearInterval(timer);
-  }, [db]);
+  }, [db, remoteReady]);
   useEffect(() => {
     setPeoplePage(1);
     setInvitePage(1);
@@ -208,7 +224,7 @@ export default function App() {
     }
     saveDatabase(next);
     setDb(next);
-    if (remoteDatabase.enabled)
+    if (remoteDatabase.enabled && remoteReady)
       void remoteDatabase.save(next).catch((e: Error) => {
         setSyncState('offline');
         setError(`Não foi possível salvar no banco compartilhado: ${e.message}`);
@@ -234,6 +250,13 @@ export default function App() {
       <main className="fatal">
         <h1>Não foi possível abrir o Vercia</h1>
         <p role="alert">{error}</p>
+      </main>
+    );
+  if (syncState === 'connecting')
+    return (
+      <main className="fatal">
+        <h1>Conectando ao banco compartilhado…</h1>
+        <p>Carregando os dados mais recentes antes de liberar o acesso.</p>
       </main>
     );
   const data = db;
@@ -812,9 +835,7 @@ export default function App() {
                   ? 'Dados sincronizados com o Firestore'
                   : syncState === 'offline'
                     ? 'Sem conexão com o Firestore; usando a cópia deste navegador'
-                    : syncState === 'connecting'
-                      ? 'Conectando ao banco compartilhado'
-                      : 'Dados salvos somente neste navegador'
+                    : 'Dados salvos somente neste navegador'
               }
             >
               <span className="status-dot" />
@@ -822,9 +843,7 @@ export default function App() {
                 ? 'Base compartilhada'
                 : syncState === 'offline'
                   ? 'Sem conexão'
-                  : syncState === 'connecting'
-                    ? 'Conectando…'
-                    : 'Ambiente local'}
+                  : 'Ambiente local'}
             </span>
             <button
               className="icon-button"
