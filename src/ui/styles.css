@@ -1002,6 +1002,83 @@ legend small {
 .receipt-box .primary {
   margin-top: 8px;
 }
+.swipe-confirm {
+  margin-top: 12px;
+}
+.swipe-confirm-track {
+  position: relative;
+  height: 52px;
+  border-radius: 999px;
+  background: #e6eee3;
+  border: 1px solid #d2dfce;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.swipe-confirm-track:active {
+  cursor: grabbing;
+}
+.swipe-confirm-track:focus-visible {
+  outline: 3px solid #387747;
+  outline-offset: 2px;
+}
+.swipe-confirm-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #387747;
+  transition: width 0.08s linear;
+}
+.swipe-confirm-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: 46px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526b58;
+  pointer-events: none;
+  transition: color 0.12s ease;
+}
+.swipe-confirm.done .swipe-confirm-label {
+  color: #fff;
+}
+.swipe-confirm-handle {
+  position: absolute;
+  top: 2px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #387747;
+  box-shadow: 0 2px 8px #1b3a2422;
+  transition:
+    left 0.08s linear,
+    background 0.12s ease;
+  pointer-events: none;
+}
+.swipe-confirm.done .swipe-confirm-handle {
+  background: #e9f6ec;
+}
+.swipe-confirm.disabled {
+  opacity: 0.6;
+}
+html[data-theme='dark'] .swipe-confirm-track {
+  background: #243a2d;
+  border-color: #3b5645;
+}
+html[data-theme='dark'] .swipe-confirm-label {
+  color: #9bb5a1;
+}
+html[data-theme='dark'] .swipe-confirm-handle {
+  background: #1b2a21;
+  color: #b7d8bd;
+}
 .toast {
   position: fixed;
   bottom: 25px;

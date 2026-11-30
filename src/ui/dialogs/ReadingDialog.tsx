@@ -3,8 +3,9 @@ import { Modal, PriorityIcon } from '../components';
 import { date } from '../helpers';
 import { priorities } from '../../domain/models';
 import { recordReceipt } from '../../application/service';
-import { Check, ShieldCheck, CheckCheck } from 'lucide-react';
+import { ShieldCheck, CheckCheck } from 'lucide-react';
 import NoticeConversation from '../NoticeConversation';
+import SwipeToConfirm from '../SwipeToConfirm';
 export default function ReadingDialog({
   modal,
   currentNotice,
@@ -56,20 +57,20 @@ export default function ReadingDialog({
                     </p>
                   ) : (
                     <>
-                      <p>Esta mensagem exige sua confirmação de ciência.</p>
-                      <button
-                        className="primary"
+                      <p>
+                        Esta mensagem exige sua confirmação de ciência. Arraste a seta para
+                        confirmar.
+                      </p>
+                      <SwipeToConfirm
+                        label="Li e estou ciente"
                         disabled={busy}
-                        onClick={() =>
+                        onConfirm={() =>
                           run(() => {
                             commit(recordReceipt(data, user.id, currentNotice.id, true));
                             notify('Confirmação registrada.');
                           })
                         }
-                      >
-                        <Check size={17} />
-                        Li e estou ciente
-                      </button>
+                      />
                     </>
                   ))}
               </div>
