@@ -43,8 +43,9 @@ A área do usuário é adaptada para celular: reúne as notificações em cartõ
 O Vercia pode usar um banco no Firestore para compartilhar a mesma base entre dispositivos e navegadores. Configure as variáveis de ambiente a partir de `.env.example` (copie para `.env.local`) com os dados do projeto Web do Firebase. Sem essas variáveis o app continua funcionando apenas com o armazenamento local.
 
 1. No Console do Firebase, ative **Authentication → Sign-in method → Anônimo**.
-2. Publique as regras de segurança com `npx firebase-tools deploy --only firestore:rules` (o arquivo é `firestore.rules`). Elas exigem uma sessão do Firebase e bloqueiam qualquer outra coleção.
-3. Rode `npm run dev`. A base inteira fica no documento `databases/vercia` (configurável por `VITE_FIREBASE_DATABASE_DOC`) e é sincronizada em tempo real entre as abas e dispositivos abertos.
+2. Ative o **Cloud Firestore** (Firebase Console → Firestore Database → criar banco em modo de produção).
+3. Publique as regras de segurança com `npx firebase-tools deploy --only firestore:rules` (ou cole o conteúdo de `firestore.rules` no Console). Elas exigem uma sessão do Firebase e bloqueiam qualquer outra coleção.
+4. Rode `npm run firebase:check` para confirmar login anônimo e acesso ao documento; depois `npm run dev`. A base inteira fica no documento `databases/vercia` (configurável por `VITE_FIREBASE_DATABASE_DOC`) e é sincronizada em tempo real entre as abas e dispositivos abertos.
 
 A cópia local continua sendo gravada como cache/fallback: se o Firestore estiver indisponível, o app segue lendo e escrevendo neste navegador. Abra a URL com `?local=1` para forçar o modo somente-local (os testes E2E usam esse modo para não tocar no banco compartilhado).
 

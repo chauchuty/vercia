@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "format": "prettier --write src tests *.json *.ts *.html README.md",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "firebase:check": "node scripts/check-firebase.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
