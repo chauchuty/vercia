@@ -16,6 +16,7 @@ import Dashboard from './Dashboard';
 import InstitutionSetup from './InstitutionSetup';
 import InstitutionPicker from './InstitutionPicker';
 import AuthScreen from './AuthScreen';
+import Tutorial from './Tutorial';
 import UserWorkspace from './UserWorkspace';
 import ThemeToggle from './ThemeToggle';
 import { Pagination } from './Pagination';
@@ -42,7 +43,7 @@ import {
 } from 'lucide-react';
 import type { Database, Notice, Priority, User } from '../domain/models';
 import { loadDatabase, saveDatabase, session, DATABASE_KEY } from '../data/storage';
-import { createUser, normalizeEmail, verifyPassword } from '../application/auth';
+import { createUser, markTutorialSeen, normalizeEmail, verifyPassword } from '../application/auth';
 import {
   publishNotice,
   recordReceipt,
@@ -353,6 +354,13 @@ export default function App() {
         }}
       />
     );
+  function finishTutorial() {
+    if (!user) return;
+    commit({ ...data, users: markTutorialSeen(data.users, user.id) });
+  }
+  const tutorial = !user.tutorialSeen ? (
+    <Tutorial user={user} manager={manager} onFinish={finishTutorial} />
+  ) : null;
   if (user.isAdministrator)
     return (
       <>
@@ -403,6 +411,7 @@ export default function App() {
           setUserId={setUserId}
           setInstitutionId={setInstitutionId}
         />
+        {tutorial}
         {toast && (
           <div className="toast" role="status">
             <Check size={18} />
@@ -603,6 +612,7 @@ export default function App() {
         {error && !modal && <div className="user-error">{errorBox}</div>}
         <ReadingDialog {...dialogProps} />
         <AccountDialog {...dialogProps} />
+        {tutorial}
         {toast && (
           <div className="toast" role="status">
             <Check size={18} />
@@ -1107,6 +1117,7 @@ export default function App() {
       <DeleteDraftDialog {...dialogProps} />
       <ArchiveDialog {...dialogProps} />
       <AccountDialog {...dialogProps} />
+      {tutorial}
       {toast && (
         <div className="toast" role="status">
           <Check size={18} />

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { createCredentials, createUser, updateUserProfile, verifyPassword } from './auth';
+import {
+  createCredentials,
+  createUser,
+  markTutorialSeen,
+  updateUserProfile,
+  verifyPassword,
+} from './auth';
 import type { User } from '../domain/models';
 
 const users: User[] = [
@@ -91,5 +97,18 @@ describe('Contas de usuário', () => {
     expect(credentials.hash).toHaveLength(64);
     expect(credentials.salt).toBeTruthy();
     await expect(createCredentials('curta')).rejects.toThrow('senha');
+  });
+
+  it('marca o tutorial como visto sem alterar os outros dados da conta', () => {
+    const updated = markTutorialSeen(users, 'u1');
+    expect(updated[0]).toMatchObject({
+      id: 'u1',
+      tutorialSeen: true,
+      name: 'Ana Souza',
+      hash: 'hash-1',
+      isManager: true,
+    });
+    expect(updated[1]).toBe(users[1]);
+    expect(() => markTutorialSeen(users, 'x')).toThrow('não encontrada');
   });
 });

@@ -95,6 +95,7 @@ function readDatabase(raw: string): { db: Database; changed: boolean } {
         typeof user.hash !== 'string' ||
         typeof user.salt !== 'string' ||
         (user.phone !== undefined && typeof user.phone !== 'string') ||
+        (user.tutorialSeen !== undefined && typeof user.tutorialSeen !== 'boolean') ||
         !user.name.trim() ||
         !user.email.trim(),
     )

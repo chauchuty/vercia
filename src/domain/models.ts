@@ -9,6 +9,7 @@ export interface User {
   phone?: string;
   isAdministrator?: boolean;
   isManager?: boolean;
+  tutorialSeen?: boolean;
 }
 export interface ManagerActivity {
   id: string;

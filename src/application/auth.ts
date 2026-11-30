@@ -47,6 +47,11 @@ export function updateUserProfile(
       : user,
   );
 }
+/** Marca o tutorial inicial como visto sem alterar credenciais ou permissões. */
+export function markTutorialSeen(users: User[], userId: string): User[] {
+  if (!users.some((user) => user.id === userId)) throw Error('Conta não encontrada.');
+  return users.map((user) => (user.id === userId ? { ...user, tutorialSeen: true } : user));
+}
 export async function hashPassword(password: string, salt: string) {
   if (!globalThis.crypto?.subtle) {
     throw Error('Para entrar, abra o aplicativo por HTTPS ou acesse localhost neste computador.');

@@ -3811,3 +3811,81 @@ html[data-theme='dark'] select[aria-invalid='true'],
 html[data-theme='dark'] textarea[aria-invalid='true'] {
   border-color: #e0917f;
 }
+.tutorial {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+.tutorial-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #e6f0e9;
+  color: #2f6b4f;
+}
+.tutorial h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.tutorial p {
+  margin: 0;
+  line-height: 1.7;
+  color: #536a59;
+}
+.tutorial-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.tutorial-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cfdcd2;
+  transition:
+    width 0.15s,
+    background-color 0.15s;
+}
+.tutorial-dots span.active {
+  width: 22px;
+  border-radius: 999px;
+  background: #387747;
+}
+.tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.tutorial-actions .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-theme='dark'] .tutorial-icon {
+  background: #243b2e;
+  color: #b7d8bd;
+}
+html[data-theme='dark'] .tutorial p {
+  color: #b7c9bb;
+}
+html[data-theme='dark'] .tutorial-dots span {
+  background: #3b5645;
+}
+html[data-theme='dark'] .tutorial-dots span.active {
+  background: #8fc9a3;
+}
+@media (max-width: 480px) {
+  .tutorial-actions {
+    flex-direction: column-reverse;
+  }
+  .tutorial-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}
