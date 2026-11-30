@@ -15,7 +15,14 @@ import PhoneInput from './PhoneInput';
 import ThemeToggle from './ThemeToggle';
 import AdminReports from './AdminReports';
 import type { Database, User } from '../domain/models';
-import { backupFileName, parseDatabase, serializeDatabase, saveRollback, loadRollback, clearRollback } from '../data/storage';
+import {
+  backupFileName,
+  parseDatabase,
+  serializeDatabase,
+  saveRollback,
+  loadRollback,
+  clearRollback,
+} from '../data/storage';
 import { date } from './helpers';
 import { Modal } from './components';
 import { createCredentials, updateUserProfile } from '../application/auth';
@@ -119,9 +126,10 @@ export default function AdminScreen({
       if (file.size > MAX_BACKUP_BYTES)
         throw Error('O arquivo de backup deve ter no máximo 10 MB.');
       const imported = parseDatabase(await file.text());
+      const summary = `${imported.users.length} conta(s), ${imported.institutions.length} instituição(ões), ${imported.memberships.length} vínculo(s), ${imported.categories.length} categoria(s), ${imported.invites.length} convite(s) e ${imported.notices.length} notificação(ões)`;
       if (
         !window.confirm(
-          'Importar este backup substitui todos os dados atuais deste navegador. Deseja continuar?',
+          `Importar este backup com ${summary}? A importação substitui todos os dados atuais deste navegador. Deseja continuar?`,
         )
       )
         return;
@@ -290,7 +298,12 @@ export default function AdminScreen({
                       Importar backup
                     </button>
                     {hasRollback && (
-                      <button className="secondary" type="button" onClick={undoImport} disabled={busy}>
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={undoImport}
+                        disabled={busy}
+                      >
                         <Download size={16} />
                         Desfazer importação
                       </button>
