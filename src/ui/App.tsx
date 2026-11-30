@@ -46,15 +46,21 @@ import { loadDatabase, saveDatabase, session, DATABASE_KEY } from '../data/stora
 import { createUser, markTutorialSeen, normalizeEmail, verifyPassword } from '../application/auth';
 import {
   publishNotice,
+  publishScheduledNotices,
   recordReceipt,
   requireManager,
+  scheduleNotice,
   validInvite,
   membershipIsActive,
   editPublishedNotice,
 } from '../application/service';
 import { uid, date, input } from './helpers';
 import { assertValidEmail, assertValidName, assertValidPhone } from '../domain/validation';
-import { assertInstitutionAddress, assertNoticeContent } from '../domain/content';
+import {
+  assertInstitutionAddress,
+  assertNoticeContent,
+  assertScheduledAt,
+} from '../domain/content';
 export default function App() {
   const [initial] = useState(() => {
     try {
@@ -100,6 +106,18 @@ export default function App() {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+  useEffect(() => {
+    if (!db) return;
+    const publishDue = () => {
+      const next = publishScheduledNotices(db);
+      if (next === db) return;
+      saveDatabase(next);
+      setDb(next);
+    };
+    publishDue();
+    const timer = window.setInterval(publishDue, 30000);
+    return () => window.clearInterval(timer);
+  }, [db]);
   useEffect(() => {
     setPeoplePage(1);
     setInvitePage(1);
@@ -530,7 +548,8 @@ export default function App() {
     await run(() => {
       manage();
       const old = selected ? notices.find((n) => n.id === selected) : undefined;
-      const editingPublished = !!old && old.status !== 'draft';
+      const editingPublished = !!old && old.status !== 'draft' && old.status !== 'scheduled';
+      const scheduledAt = input(f, 'scheduledAt');
       const content = assertNoticeContent(input(f, 'title'), input(f, 'body'));
       let notice: Notice = {
         id: old?.id || uid(),
@@ -552,7 +571,11 @@ export default function App() {
       if (notice.audience === 'individuals' && !notice.recipientIds?.length)
         throw Error('Selecione pelo menos uma pessoa.');
       if (editingPublished && old) notice = editPublishedNotice(data, actor.id, old, notice);
-      else if (publish) notice = publishNotice(data, actor.id, notice);
+      else if (publish)
+        notice = scheduledAt
+          ? scheduleNotice(data, actor.id, notice, scheduledAt)
+          : publishNotice(data, actor.id, notice);
+      else if (scheduledAt) notice = { ...notice, scheduledAt: assertScheduledAt(scheduledAt) };
       commit({
         ...data,
         notices: old
@@ -563,9 +586,17 @@ export default function App() {
       notify(
         editingPublished
           ? 'Notificação atualizada.'
-          : publish
-            ? 'Notificação publicada com sucesso.'
-            : 'Rascunho salvo.',
+          : old?.status === 'scheduled'
+            ? publish
+              ? scheduledAt
+                ? 'Agendamento atualizado.'
+                : 'Notificação publicada com sucesso.'
+              : 'Agendamento cancelado e salvo como rascunho.'
+            : publish
+              ? scheduledAt
+                ? 'Notificação agendada com sucesso.'
+                : 'Notificação publicada com sucesso.'
+              : 'Rascunho salvo.',
       );
     });
   }
@@ -827,6 +858,7 @@ export default function App() {
                         : [
                             ['all', 'Todas'],
                             ['published', 'Publicadas'],
+                            ['scheduled', 'Agendadas'],
                             ['draft', 'Rascunhos'],
                             ['archived', 'Arquivadas'],
                           ]

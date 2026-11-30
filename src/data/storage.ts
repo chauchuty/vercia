@@ -19,7 +19,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 const ROLES = new Set(['manager', 'member']);
 const PRIORITIES = new Set(['low', 'medium', 'high', 'urgent']);
 const AUDIENCES = new Set(['all', 'categories', 'individuals']);
-const NOTICE_STATUSES = new Set(['draft', 'published', 'archived']);
+const NOTICE_STATUSES = new Set(['draft', 'scheduled', 'published', 'archived']);
 
 function optionalString(value: unknown) {
   return value === undefined || typeof value === 'string';
@@ -188,6 +188,9 @@ function readDatabase(raw: string): { db: Database; changed: boolean } {
         (notice.recipientIds !== undefined && !isStringArray(notice.recipientIds)) ||
         !NOTICE_STATUSES.has(notice.status) ||
         typeof notice.createdAt !== 'string' ||
+        !optionalString(notice.scheduledAt) ||
+        (notice.scheduledAt !== undefined && Number.isNaN(Date.parse(notice.scheduledAt))) ||
+        (notice.status === 'scheduled' && !notice.scheduledAt) ||
         !optionalString(notice.publishedAt) ||
         !Array.isArray(notice.receipts) ||
         notice.receipts.some(

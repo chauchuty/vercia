@@ -21,6 +21,15 @@ const rules: FieldRules = {
     return undefined;
   },
 };
+function localDateTime(iso?: string) {
+  if (!iso) return '';
+  const value = new Date(iso);
+  if (Number.isNaN(value.getTime())) return '';
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(
+    value.getHours(),
+  )}:${pad(value.getMinutes())}`;
+}
 export default function NoticeEditor({
   modal,
   manager,
@@ -52,11 +61,13 @@ export default function NoticeEditor({
   const [audience, setAudience] = useState<'all' | 'categories' | 'individuals'>('all');
   const [search, setSearch] = useState('');
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [schedule, setSchedule] = useState('');
   useEffect(() => {
     if (modal === 'compose') {
       setAudience(currentNotice?.audience || 'all');
       setSearch('');
       setSelectedPeople(currentNotice?.recipientIds || []);
+      setSchedule(localDateTime(currentNotice?.scheduledAt));
     }
   }, [modal, selected]);
   const available = members
@@ -78,15 +89,21 @@ export default function NoticeEditor({
       .replace(/[\u0300-\u036f]/g, '')
       .toLocaleLowerCase();
   const query = normalize(search.trim());
+  const canSchedule =
+    !currentNotice || currentNotice.status === 'draft' || currentNotice.status === 'scheduled';
+  const editingPublished =
+    !!currentNotice && currentNotice.status !== 'draft' && currentNotice.status !== 'scheduled';
   return (
     <>
       {modal === 'compose' && manager && (
         <Modal
           title={
             selected
-              ? currentNotice?.status === 'draft'
-                ? 'Editar rascunho'
-                : 'Editar notificação'
+              ? currentNotice?.status === 'scheduled'
+                ? 'Editar agendamento'
+                : currentNotice?.status === 'draft'
+                  ? 'Editar rascunho'
+                  : 'Editar notificação'
               : 'Nova notificação'
           }
           onClose={close}
@@ -229,10 +246,32 @@ export default function NoticeEditor({
                 <small>Além de abrir, a pessoa precisa confirmar que leu.</small>
               </span>
             </label>
+            {canSchedule && (
+              <div className="schedule-field">
+                <label>
+                  <span>
+                    Agendar publicação <small>Opcional</small>
+                  </span>
+                  <input
+                    type="datetime-local"
+                    name="scheduledAt"
+                    value={schedule}
+                    onChange={(event) => setSchedule(event.target.value)}
+                  />
+                </label>
+                <p className="help">
+                  {schedule
+                    ? 'A notificação será publicada automaticamente na data escolhida.'
+                    : 'Deixe em branco para publicar agora.'}
+                </p>
+              </div>
+            )}
             <p className="help">
-              {currentNotice && currentNotice.status !== 'draft'
-                ? 'Alterações no conteúdo exigem nova leitura e confirmação. O histórico anterior será preservado.'
-                : 'Você poderá editar a notificação após a publicação.'}
+              {currentNotice?.status === 'scheduled'
+                ? 'Você pode ajustar o agendamento ou salvar como rascunho para pausar o envio.'
+                : editingPublished
+                  ? 'Alterações no conteúdo exigem nova leitura e confirmação. O histórico anterior será preservado.'
+                  : 'Você poderá editar a notificação após a publicação.'}
             </p>
             {selected && currentNotice?.status === 'draft' && (
               <button
@@ -245,16 +284,22 @@ export default function NoticeEditor({
               </button>
             )}
             <div className="modal-actions">
-              {(!currentNotice || currentNotice.status === 'draft') && (
+              {(!currentNotice ||
+                currentNotice.status === 'draft' ||
+                currentNotice.status === 'scheduled') && (
                 <button type="submit" className="secondary" value="draft" disabled={busy}>
-                  Salvar rascunho
+                  {currentNotice?.status === 'scheduled'
+                    ? 'Salvar como rascunho'
+                    : 'Salvar rascunho'}
                 </button>
               )}
               <button type="submit" className="primary" value="publish" disabled={busy}>
                 <Send size={16} />
-                {currentNotice && currentNotice.status !== 'draft'
+                {editingPublished
                   ? 'Salvar alterações'
-                  : 'Publicar notificação'}
+                  : schedule
+                    ? 'Agendar notificação'
+                    : 'Publicar notificação'}
               </button>
             </div>
           </ValidatedForm>

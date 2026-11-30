@@ -3,9 +3,11 @@ import { emptyDatabase, type Database, type Notice } from '../domain/models';
 import {
   membershipIsActive,
   publishNotice,
+  publishScheduledNotices,
   recordReceipt,
   validInvite,
   requireManager,
+  scheduleNotice,
   sendNoticeMessage,
   editPublishedNotice,
 } from './service';
@@ -152,6 +154,49 @@ describe('Publicação e ciência', () => {
     expect(() => publishNotice(db, 'manager', { ...draft, body: 'x'.repeat(5001) })).toThrow(
       '5.000',
     );
+  });
+});
+describe('Agendamento de notificações', () => {
+  it('agenda um rascunho e publica automaticamente quando vence', () => {
+    const db = fixture();
+    const now = new Date('2026-03-01T10:00:00Z');
+    const scheduled = scheduleNotice(db, 'manager', draft, '2026-03-01T12:00:00Z', now);
+    expect(scheduled.status).toBe('scheduled');
+    expect(scheduled.scheduledAt).toBe('2026-03-01T12:00:00.000Z');
+    expect(scheduled.receipts).toEqual([]);
+    db.notices = [scheduled];
+    expect(publishScheduledNotices(db, new Date('2026-03-01T11:59:00Z'))).toBe(db);
+    const published = publishScheduledNotices(db, new Date('2026-03-01T12:00:00Z'));
+    expect(published.notices[0].status).toBe('published');
+    expect(published.notices[0].scheduledAt).toBeUndefined();
+    expect(published.notices[0].receipts).toEqual([{ userId: 'alice' }]);
+  });
+
+  it('exige gestor, rascunho e data futura com destinatário válido', () => {
+    const db = fixture();
+    const now = new Date('2026-03-01T10:00:00Z');
+    expect(() => scheduleNotice(db, 'alice', draft, '2026-03-01T12:00:00Z', now)).toThrow('gestor');
+    expect(() =>
+      scheduleNotice(
+        db,
+        'manager',
+        { ...draft, status: 'published' as const },
+        '2026-03-01T12:00:00Z',
+        now,
+      ),
+    ).toThrow('rascunhos');
+    expect(() => scheduleNotice(db, 'manager', draft, '2026-03-01T09:00:00Z', now)).toThrow(
+      'futuro',
+    );
+    expect(() =>
+      scheduleNotice(
+        db,
+        'manager',
+        { ...draft, categoryIds: ['empty'] },
+        '2026-03-01T12:00:00Z',
+        now,
+      ),
+    ).toThrow('destinatário');
   });
 });
 describe('Mensagens de notificações', () => {

@@ -9,6 +9,7 @@ import {
   assertInstitutionAddress,
   assertNoticeContent,
   assertNoticeMessage,
+  assertScheduledAt,
 } from './content';
 
 describe('Conteúdo das notificações', () => {
@@ -35,6 +36,15 @@ describe('Conteúdo das notificações', () => {
     expect(assertNoticeMessage('  Olá\r\npessoal  ')).toBe('Olá\npessoal');
     expect(() => assertNoticeMessage('   ')).toThrow('2.000');
     expect(() => assertNoticeMessage('x'.repeat(NOTICE_MESSAGE_MAX + 1))).toThrow('2.000');
+  });
+
+  it('valida datas de agendamento futuras e dentro do limite', () => {
+    const now = new Date('2026-03-01T10:00:00Z');
+    expect(assertScheduledAt('2026-03-01T12:00:00Z', now)).toBe('2026-03-01T12:00:00.000Z');
+    expect(() => assertScheduledAt('', now)).toThrow('data');
+    expect(() => assertScheduledAt('data-inválida', now)).toThrow('válidas');
+    expect(() => assertScheduledAt('2026-03-01T09:00:00Z', now)).toThrow('futuro');
+    expect(() => assertScheduledAt('2028-03-01T12:00:00Z', now)).toThrow('antecedência');
   });
 });
 

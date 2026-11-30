@@ -567,6 +567,39 @@ nav button.active {
   background: #f1f2f3;
   color: #8d959a;
 }
+.badge.scheduled {
+  background: #eef3fa;
+  color: #5f7fa6;
+}
+.schedule-field {
+  border: 1px solid #e7eee5;
+  padding: 15px;
+  border-radius: 7px;
+  background: #f8faf6;
+}
+.schedule-field label > span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 600;
+}
+.schedule-field label small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #8d9e90;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.schedule-field input {
+  margin-top: 8px;
+}
+.schedule-field .help {
+  margin: 8px 0 0;
+}
+html[data-theme='dark'] .schedule-field {
+  background: #26372d;
+  color: #d4e4d8;
+}
 .welcome-card {
   background: #eaf0e4;
   padding: 28px 24px 24px;

@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import type { Notice } from '../domain/models';
 import { PriorityIcon, Empty } from './components';
 import { Pagination, usePagination } from './Pagination';
+import { date } from './helpers';
 const day = (s: string) =>
   new Date(s).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 export default function NoticeTable({
@@ -56,7 +57,10 @@ export default function NoticeTable({
                   onClick={() =>
                     personal
                       ? onOpen(n)
-                      : onManage(n.status === 'draft' ? 'compose' : 'report', n.id)
+                      : onManage(
+                          n.status === 'draft' || n.status === 'scheduled' ? 'compose' : 'report',
+                          n.id,
+                        )
                   }
                 >
                   <PriorityIcon value={n.priority} />
@@ -64,7 +68,11 @@ export default function NoticeTable({
                     <strong>{n.title}</strong>
                     {!personal && (
                       <small>
-                        {n.status === 'draft' ? 'Rascunho' : `${n.receipts.length} destinatários`}
+                        {n.status === 'draft'
+                          ? 'Rascunho'
+                          : n.status === 'scheduled'
+                            ? 'Agendada'
+                            : `${n.receipts.length} destinatários`}
                         <span>·</span>
                         {day(n.createdAt)}
                         {(n.messages || []).some(
@@ -91,17 +99,21 @@ export default function NoticeTable({
                     <span className={`badge ${n.status}`}>
                       {n.status === 'draft'
                         ? 'Rascunho'
-                        : n.status === 'archived'
-                          ? 'Arquivada'
-                          : 'Publicada'}
+                        : n.status === 'scheduled'
+                          ? 'Agendada'
+                          : n.status === 'archived'
+                            ? 'Arquivada'
+                            : 'Publicada'}
                     </span>
                   )}
                 </button>
                 {!personal && (
                   <span className="row-metric">
-                    {n.status !== 'draft'
-                      ? `${n.receipts.filter((r) => r.openedAt).length}/${n.receipts.length} aberturas`
-                      : 'Não enviada'}
+                    {n.status === 'scheduled'
+                      ? date(n.scheduledAt)
+                      : n.status !== 'draft'
+                        ? `${n.receipts.filter((r) => r.openedAt).length}/${n.receipts.length} aberturas`
+                        : 'Não enviada'}
                   </span>
                 )}
                 {personal && (

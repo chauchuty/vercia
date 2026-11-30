@@ -13,6 +13,7 @@ interface Props {
 }
 export default function Dashboard({ user, notices, members, onNavigate, onOpen, onManage }: Props) {
   const published = notices.filter((notice) => notice.status === 'published');
+  const scheduled = notices.filter((notice) => notice.status === 'scheduled');
   const receiptTotal = published.reduce((total, notice) => total + notice.receipts.length, 0);
   const openedTotal = published.reduce(
     (total, notice) => total + notice.receipts.filter((receipt) => receipt.openedAt).length,
@@ -23,7 +24,9 @@ export default function Dashboard({ user, notices, members, onNavigate, onOpen, 
       label: 'Notificações publicadas',
       value: published.length,
       icon: Send,
-      foot: 'Mensagens em circulação',
+      foot: scheduled.length
+        ? `${scheduled.length} ${scheduled.length === 1 ? 'agendada' : 'agendadas'}`
+        : 'Mensagens em circulação',
       tone: 'green',
     },
     {

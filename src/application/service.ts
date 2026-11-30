@@ -1,5 +1,5 @@
 import type { Database, Membership, Notice, Invite, NoticeMessage } from '../domain/models';
-import { assertNoticeContent, assertNoticeMessage } from '../domain/content';
+import { assertNoticeContent, assertNoticeMessage, assertScheduledAt } from '../domain/content';
 export function membershipIsActive(m: Membership, now = new Date()) {
   if (!m.active) return false;
   if (!m.validUntil) return true;
@@ -42,10 +42,7 @@ export function recipients(db: Database, notice: Notice): Membership[] {
   const unique = new Map(matches.map((membership) => [membership.userId, membership]));
   return [...unique.values()];
 }
-export function publishNotice(db: Database, userId: string, notice: Notice): Notice {
-  requireManager(db, userId, notice.institutionId);
-  if (notice.status !== 'draft') throw Error('Somente rascunhos podem ser publicados.');
-  const content = assertNoticeContent(notice.title, notice.body);
+function noticeReceipts(db: Database, notice: Notice) {
   const audience = recipients(db, notice);
   if (
     notice.audience === 'individuals' &&
@@ -55,13 +52,60 @@ export function publishNotice(db: Database, userId: string, notice: Notice): Not
       'Uma pessoa selecionada não possui acesso ativo nesta instituição. Revise os destinatários.',
     );
   if (!audience.length) throw Error('Nenhum destinatário ativo selecionado.');
+  return audience.map((membership) => ({ userId: membership.userId }));
+}
+function buildPublishedNotice(db: Database, notice: Notice): Notice {
+  const content = assertNoticeContent(notice.title, notice.body);
   return {
     ...notice,
     ...content,
     status: 'published',
+    scheduledAt: undefined,
     publishedAt: new Date().toISOString(),
-    receipts: audience.map((m) => ({ userId: m.userId })),
+    receipts: noticeReceipts(db, notice),
   };
+}
+export function publishNotice(db: Database, userId: string, notice: Notice): Notice {
+  requireManager(db, userId, notice.institutionId);
+  if (notice.status !== 'draft') throw Error('Somente rascunhos podem ser publicados.');
+  return buildPublishedNotice(db, notice);
+}
+export function scheduleNotice(
+  db: Database,
+  userId: string,
+  notice: Notice,
+  scheduledAt: string,
+  now = new Date(),
+): Notice {
+  requireManager(db, userId, notice.institutionId);
+  if (notice.status !== 'draft')
+    throw Error('Somente rascunhos podem ser agendados ou ter o agendamento alterado.');
+  const content = assertNoticeContent(notice.title, notice.body);
+  const when = assertScheduledAt(scheduledAt, now);
+  const normalized = { ...notice, ...content, scheduledAt: when };
+  noticeReceipts(db, normalized);
+  return {
+    ...normalized,
+    status: 'scheduled',
+    publishedAt: undefined,
+    receipts: [],
+  };
+}
+export function publishScheduledNotices(db: Database, now = new Date()): Database {
+  let changed = false;
+  const notices = db.notices.map((notice) => {
+    if (notice.status !== 'scheduled' || !notice.scheduledAt) return notice;
+    const due = new Date(notice.scheduledAt).getTime();
+    if (Number.isNaN(due) || due > now.getTime()) return notice;
+    try {
+      const published = buildPublishedNotice(db, notice);
+      changed = true;
+      return published;
+    } catch {
+      return notice;
+    }
+  });
+  return changed ? { ...db, notices } : db;
 }
 export function editPublishedNotice(
   db: Database,

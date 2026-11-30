@@ -89,8 +89,9 @@ export interface Notice {
   audience: 'all' | 'categories' | 'individuals';
   categoryIds: string[];
   recipientIds?: string[];
-  status: 'draft' | 'published' | 'archived';
+  status: 'draft' | 'scheduled' | 'published' | 'archived';
   createdAt: string;
+  scheduledAt?: string;
   publishedAt?: string;
   receipts: Receipt[];
   messages?: NoticeMessage[];

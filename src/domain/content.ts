@@ -2,6 +2,7 @@ export const NOTICE_TITLE_MIN = 3;
 export const NOTICE_TITLE_MAX = 160;
 export const NOTICE_BODY_MAX = 5000;
 export const NOTICE_MESSAGE_MAX = 2000;
+export const SCHEDULE_MAX_AHEAD_DAYS = 366;
 export const CATEGORY_NAME_MIN = 2;
 export const CATEGORY_NAME_MAX = 80;
 export const INSTITUTION_ADDRESS_MAX = 200;
@@ -35,6 +36,20 @@ export function assertNoticeMessage(body: string) {
   if (!cleanBody || cleanBody.length > NOTICE_MESSAGE_MAX)
     throw Error('Escreva uma mensagem de até 2.000 caracteres.');
   return cleanBody;
+}
+
+/** Valida uma data de agendamento e devolve o instante em ISO. */
+export function assertScheduledAt(value: string, now = new Date()) {
+  const clean = value.trim();
+  if (!clean) throw Error('Informe a data e a hora do agendamento.');
+  const when = new Date(clean);
+  if (Number.isNaN(when.getTime()))
+    throw Error('Informe uma data e uma hora válidas para o agendamento.');
+  if (when.getTime() <= now.getTime())
+    throw Error('A data do agendamento precisa estar no futuro.');
+  if (when.getTime() > now.getTime() + SCHEDULE_MAX_AHEAD_DAYS * 24 * 60 * 60 * 1000)
+    throw Error('O agendamento pode ser feito com no máximo um ano de antecedência.');
+  return when.toISOString();
 }
 
 /** Valida e normaliza o nome de uma categoria. */

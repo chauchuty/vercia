@@ -205,6 +205,64 @@ describe('Backup dos dados', () => {
       ),
     ).toThrow('referências inexistentes');
   });
+  it('aceita notificações agendadas e rejeita status ou data inválidos', () => {
+    const db = loadDatabase();
+    const institution = {
+      id: 'instituicao',
+      name: 'Escola',
+      acronym: 'ESCO',
+      color: '#1c7055',
+    };
+    const notice = {
+      id: 'agendada',
+      institutionId: institution.id,
+      authorId: db.users[0].id,
+      title: 'Aviso',
+      body: 'Mensagem',
+      priority: 'low',
+      requiresConfirmation: false,
+      audience: 'all',
+      categoryIds: [],
+      status: 'scheduled',
+      createdAt: new Date().toISOString(),
+      scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      receipts: [],
+    };
+    const imported = parseDatabase(
+      JSON.stringify({ ...db, institutions: [institution], notices: [notice] }),
+    );
+    expect(imported.notices[0]).toMatchObject({
+      status: 'scheduled',
+      scheduledAt: notice.scheduledAt,
+    });
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          institutions: [institution],
+          notices: [{ ...notice, status: 'unknown' }],
+        }),
+      ),
+    ).toThrow('notificações inválidas');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          institutions: [institution],
+          notices: [{ ...notice, scheduledAt: 123 }],
+        }),
+      ),
+    ).toThrow('notificações inválidas');
+    expect(() =>
+      parseDatabase(
+        JSON.stringify({
+          ...db,
+          institutions: [institution],
+          notices: [{ ...notice, scheduledAt: undefined }],
+        }),
+      ),
+    ).toThrow('notificações inválidas');
+  });
   it('mantém um snapshot de reversão antes de importar e limpa ao desfazer', () => {
     const db = loadDatabase();
     saveRollback(db);
