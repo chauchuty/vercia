@@ -83,6 +83,9 @@ export default function App() {
   const [editingInstitution, setEditingInstitution] = useState(false);
   const [page, setPage] = useState('dashboard');
   const [error, setError] = useState(initial.error);
+  const [syncState, setSyncState] = useState<'local' | 'connecting' | 'online' | 'offline'>(
+    remoteDatabase.enabled ? 'connecting' : 'local',
+  );
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export default function App() {
       if (!active) return;
       saveDatabase(next);
       setDb(next);
+      setSyncState('online');
       const id = session.get();
       if (id && !next.users.some((user) => user.id === id)) {
         session.clear();
@@ -129,12 +133,19 @@ export default function App() {
         if (remote) return apply(remote);
         // Primeiro acesso ao projeto: publica a base local como semente.
         if (initial.db) await remoteDatabase.save(initial.db);
+        if (active) setSyncState('online');
       })
       .catch((e: Error) => {
-        if (active) setError(`Banco compartilhado indisponível: ${e.message}`);
+        if (active) {
+          setSyncState('offline');
+          setError(`Banco compartilhado indisponível: ${e.message}`);
+        }
       });
     const unsubscribe = remoteDatabase.subscribe(apply, (e) => {
-      if (active) setError(`Banco compartilhado indisponível: ${e.message}`);
+      if (active) {
+        setSyncState('offline');
+        setError(`Banco compartilhado indisponível: ${e.message}`);
+      }
     });
     return () => {
       active = false;
@@ -198,11 +209,10 @@ export default function App() {
     saveDatabase(next);
     setDb(next);
     if (remoteDatabase.enabled)
-      void remoteDatabase
-        .save(next)
-        .catch((e: Error) =>
-          setError(`Não foi possível salvar no banco compartilhado: ${e.message}`),
-        );
+      void remoteDatabase.save(next).catch((e: Error) => {
+        setSyncState('offline');
+        setError(`Não foi possível salvar no banco compartilhado: ${e.message}`);
+      });
     if (userId && !next.users.some((user) => user.id === userId)) {
       session.clear();
       setUserId(null);
@@ -795,9 +805,26 @@ export default function App() {
           </span>
           <div>
             <ThemeToggle />
-            <span className="local-chip">
+            <span
+              className={`local-chip${syncState === 'offline' ? ' is-offline' : ''}`}
+              title={
+                syncState === 'online'
+                  ? 'Dados sincronizados com o Firestore'
+                  : syncState === 'offline'
+                    ? 'Sem conexão com o Firestore; usando a cópia deste navegador'
+                    : syncState === 'connecting'
+                      ? 'Conectando ao banco compartilhado'
+                      : 'Dados salvos somente neste navegador'
+              }
+            >
               <span className="status-dot" />
-              Ambiente local
+              {syncState === 'online'
+                ? 'Base compartilhada'
+                : syncState === 'offline'
+                  ? 'Sem conexão'
+                  : syncState === 'connecting'
+                    ? 'Conectando…'
+                    : 'Ambiente local'}
             </span>
             <button
               className="icon-button"
