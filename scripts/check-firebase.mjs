@@ -59,6 +59,10 @@ async function main() {
   const doc = await docResponse.json();
 
   if (doc.error) {
+    if (doc.error.status === 'NOT_FOUND') {
+      console.log('✓ Firestore acessível, base ainda vazia (será criada no 1º acesso).');
+      return;
+    }
     console.error(`✗ Leitura do documento falhou (${doc.error.status || doc.error.code}).`);
     if (
       doc.error.status === 'PERMISSION_DENIED' &&
