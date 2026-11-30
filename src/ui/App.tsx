@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import type { Database, Notice, Priority, User } from '../domain/models';
 import { loadDatabase, saveDatabase, session, DATABASE_KEY } from '../data/storage';
+import { remoteDatabase } from '../data/remoteDatabase';
 import { createUser, markTutorialSeen, normalizeEmail, verifyPassword } from '../application/auth';
 import {
   publishNotice,
@@ -106,12 +107,47 @@ export default function App() {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+  // Banco compartilhado (Firestore): carrega, acompanha alterações de outros
+  // dispositivos e mantém a cópia local como cache/fallback offline.
+  useEffect(() => {
+    if (!remoteDatabase.enabled) return;
+    let active = true;
+    const apply = (next: Database) => {
+      if (!active) return;
+      saveDatabase(next);
+      setDb(next);
+      const id = session.get();
+      if (id && !next.users.some((user) => user.id === id)) {
+        session.clear();
+        setUserId(null);
+      }
+    };
+    remoteDatabase
+      .load()
+      .then(async (remote) => {
+        if (!active) return;
+        if (remote) return apply(remote);
+        // Primeiro acesso ao projeto: publica a base local como semente.
+        if (initial.db) await remoteDatabase.save(initial.db);
+      })
+      .catch((e: Error) => {
+        if (active) setError(`Banco compartilhado indisponível: ${e.message}`);
+      });
+    const unsubscribe = remoteDatabase.subscribe(apply, (e) => {
+      if (active) setError(`Banco compartilhado indisponível: ${e.message}`);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [initial.db]);
   useEffect(() => {
     if (!db) return;
     const publishDue = () => {
       const next = publishScheduledNotices(db);
       if (next === db) return;
       saveDatabase(next);
+      void remoteDatabase.save(next).catch(() => {});
       setDb(next);
     };
     publishDue();
@@ -161,6 +197,12 @@ export default function App() {
     }
     saveDatabase(next);
     setDb(next);
+    if (remoteDatabase.enabled)
+      void remoteDatabase
+        .save(next)
+        .catch((e: Error) =>
+          setError(`Não foi possível salvar no banco compartilhado: ${e.message}`),
+        );
     if (userId && !next.users.some((user) => user.id === userId)) {
       session.clear();
       setUserId(null);

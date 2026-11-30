@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Coleção única com a base compartilhada do Vercia.
+    // Exige uma sessão do Firebase (hoje anônima; futuramente e-mail/senha).
+    match /databases/vercia {
+      allow read, write: if request.auth != null;
+    }
+
+    // Nenhuma outra coleção é acessível pelo cliente.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -35,16 +35,28 @@ A área do usuário é adaptada para celular: reúne as notificações em cartõ
 
 - `src/domain`: modelos e vocabulário do negócio.
 - `src/application`: autenticação, publicação, autorização e registros de leitura/ciência.
-- `src/data`: persistência versionada no LocalStorage e sessão por aba no SessionStorage.
+- `src/data`: persistência versionada (LocalStorage/Firestore) e sessão por aba no SessionStorage.
 - `src/ui`: interface responsiva e componentes compartilhados.
+
+## Banco de dados compartilhado (Firebase)
+
+O Vercia pode usar um banco no Firestore para compartilhar a mesma base entre dispositivos e navegadores. Configure as variáveis de ambiente a partir de `.env.example` (copie para `.env.local`) com os dados do projeto Web do Firebase. Sem essas variáveis o app continua funcionando apenas com o armazenamento local.
+
+1. No Console do Firebase, ative **Authentication → Sign-in method → Anônimo**.
+2. Publique as regras de segurança com `npx firebase-tools deploy --only firestore:rules` (o arquivo é `firestore.rules`). Elas exigem uma sessão do Firebase e bloqueiam qualquer outra coleção.
+3. Rode `npm run dev`. A base inteira fica no documento `databases/vercia` (configurável por `VITE_FIREBASE_DATABASE_DOC`) e é sincronizada em tempo real entre as abas e dispositivos abertos.
+
+A cópia local continua sendo gravada como cache/fallback: se o Firestore estiver indisponível, o app segue lendo e escrevendo neste navegador. Abra a URL com `?local=1` para forçar o modo somente-local (os testes E2E usam esse modo para não tocar no banco compartilhado).
+
+Limitações atuais do modo compartilhado: a autenticação do Firebase é anônima, então as regras só garantem que há uma sessão — a separação entre administrador, gestores e usuários acontece na aplicação. A base é salva como um único documento, sujeito ao limite de 1 MiB do Firestore e à regra de “última gravação vence”. As próximas etapas migram a autenticação para e-mail/senha do Firebase e dividem os dados em coleções com regras por perfil.
 
 Senhas são derivadas com PBKDF2/SHA-256, salt individual e 210 mil iterações. A troca de senha exige a senha atual; o gestor pode redefinir a senha de uma conta vinculada, com aviso de que a conta é compartilhada entre instituições.
 
-Usuários podem iniciar uma conversa privada por destinatário dentro de uma notificação, e o gestor pode responder no relatório da notificação. As mensagens ficam apenas no armazenamento local deste navegador; para troca entre pessoas em dispositivos ou navegadores diferentes, será necessário um backend compartilhado.
+Usuários podem iniciar uma conversa privada por destinatário dentro de uma notificação, e o gestor pode responder no relatório da notificação. Sem o Firebase configurado, essas mensagens ficam apenas no armazenamento local deste navegador; com o banco compartilhado, acompanham a base sincronizada.
 
 ## Limites desta versão
 
-Este é um frontend local: dados, convites e permissões podem ser alterados por quem controla o navegador. Não oferece segurança de servidor e não deve armazenar dados pessoais reais em produção. Não há sincronização entre dispositivos ou navegadores, envio de e-mails, recuperação automática de senha nem notificações push. Limpar os dados do site apaga a base local. Senhas alteradas não revogam sessões já abertas em outras abas.
+Este é um frontend: sem o Firebase configurado, dados, convites e permissões podem ser alterados por quem controla o navegador. Mesmo com o banco compartilhado, a autorização ainda é aplicada no cliente e as regras do Firestore apenas exigem uma sessão anônima, então não há segurança de servidor e não se deve armazenar dados pessoais reais em produção. Não há envio de e-mails, recuperação automática de senha nem notificações push. Limpar os dados do site apaga o cache local (a base compartilhada permanece). Senhas alteradas não revogam sessões já abertas em outras abas.
 
 A interface usa fontes do Google Fonts com fallback local; os fluxos e dados funcionam sem serviços de backend. A credencial inicial do Administrador é pública e serve apenas para este protótipo local; o armazenamento contém somente seu hash, não a senha em texto puro.
 

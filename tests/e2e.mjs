@@ -11,7 +11,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('http://localhost:5173');
+  await page.goto('http://localhost:5173/?local=1');
   const fixture = await page.evaluate(async () => {
     const { createUser } = await import('/src/application/auth.ts');
     const db = JSON.parse(localStorage.getItem('vercia.database.v2'));
