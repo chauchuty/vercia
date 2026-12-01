@@ -23,7 +23,7 @@ import { Pagination } from './Pagination';
 import AdminScreen from './AdminScreen';
 import NoticeTable from './NoticeTable';
 import { Empty } from './components';
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   Bell,
   LayoutDashboard,
@@ -92,8 +92,30 @@ export default function App() {
   // Só gravamos no banco compartilhado depois de carregar a versão do servidor;
   // caso contrário a cópia local antiga poderia sobrescrever dados de outros usuários.
   const [remoteReady, setRemoteReady] = useState(!remoteDatabase.enabled);
-  function retryRemote() {
+  // Alteração que não chegou ao servidor (ex.: queda de rede durante a gravação).
+  // É reenviada antes de recarregar, para não ser descartada silenciosamente.
+  const pendingSave = useRef<Database | null>(null);
+  async function retryRemote() {
     if (!remoteDatabase.enabled) return;
+    if (pendingSave.current) {
+      try {
+        await remoteDatabase.save(pendingSave.current);
+        pendingSave.current = null;
+        setSyncState('online');
+        setRemoteReady(true);
+        setLastSyncAt(new Date());
+        setError('');
+        return;
+      } catch (error) {
+        if (!isRemoteConflict(error)) {
+          setSyncState('offline');
+          setError(`Não foi possível salvar no banco compartilhado: ${(error as Error).message}`);
+          return;
+        }
+        pendingSave.current = null;
+        setError((error as Error).message);
+      }
+    }
     setRemoteReady(false);
     setSyncState('connecting');
     setRetryKey((key) => key + 1);
@@ -286,20 +308,30 @@ export default function App() {
     saveDatabase(next);
     setDb(next);
     if (remoteDatabase.enabled && remoteReady)
-      void remoteDatabase.save(next).catch((e: Error) => {
-        if (isRemoteConflict(e)) {
-          setError(e.message);
-          void remoteDatabase
-            .load()
-            .then((remote) => {
-              if (remote) applyRemote(remote);
-            })
-            .catch(() => {});
-          return;
-        }
-        setSyncState('offline');
-        setError(`Não foi possível salvar no banco compartilhado: ${e.message}`);
-      });
+      void remoteDatabase
+        .save(next)
+        .then(() => {
+          pendingSave.current = null;
+          setLastSyncAt(new Date());
+        })
+        .catch((e: Error) => {
+          if (isRemoteConflict(e)) {
+            pendingSave.current = null;
+            setError(e.message);
+            void remoteDatabase
+              .load()
+              .then((remote) => {
+                if (remote) applyRemote(remote);
+              })
+              .catch(() => {});
+            return;
+          }
+          pendingSave.current = next;
+          setSyncState('offline');
+          setError(
+            `Não foi possível salvar no banco compartilhado: ${e.message} A alteração ficou pendente e será reenviada.`,
+          );
+        });
     if (userId && !next.users.some((user) => user.id === userId)) {
       session.clear();
       setUserId(null);
