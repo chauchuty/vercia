@@ -16,13 +16,23 @@ const TITLES: Record<SyncState, string> = {
 
 interface Props {
   state: SyncState;
+  lastSyncAt?: Date | null;
   onRetry?: () => void;
 }
 
 /** Selo de estado do banco compartilhado, usado na entrada, no admin e na área de gestão. */
-export default function SyncBadge({ state, onRetry }: Props) {
+export default function SyncBadge({ state, lastSyncAt, onRetry }: Props) {
+  const time =
+    state === 'online' && lastSyncAt
+      ? ` · atualizado às ${lastSyncAt.toLocaleTimeString('pt-BR')}`
+      : '';
   return (
-    <span className={`local-chip${state === 'offline' ? ' is-offline' : ''}`} title={TITLES[state]}>
+    <span
+      className={`local-chip${state === 'offline' ? ' is-offline' : ''}`}
+      title={`${TITLES[state]}${time}`}
+      role="status"
+      aria-live="polite"
+    >
       <span className="status-dot" />
       {LABELS[state]}
       {state === 'offline' && onRetry && (

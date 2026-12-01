@@ -88,6 +88,7 @@ export default function App() {
     remoteDatabase.enabled ? 'connecting' : 'local',
   );
   const [retryKey, setRetryKey] = useState(0);
+  const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
   // Só gravamos no banco compartilhado depois de carregar a versão do servidor;
   // caso contrário a cópia local antiga poderia sobrescrever dados de outros usuários.
   const [remoteReady, setRemoteReady] = useState(!remoteDatabase.enabled);
@@ -109,6 +110,9 @@ export default function App() {
     new URLSearchParams(location.search).get('invite') || '',
   );
   useEffect(() => {
+    // Com o banco compartilhado, outras abas chegam pelo Firestore; observar o
+    // LocalStorage aqui aplicaria uma cópia local possivelmente desatualizada.
+    if (remoteDatabase.enabled) return;
     const sync = (event: StorageEvent) => {
       if (event.key === DATABASE_KEY) {
         try {
@@ -126,6 +130,7 @@ export default function App() {
     setDb(next);
     setSyncState('online');
     setRemoteReady(true);
+    setLastSyncAt(new Date());
     const id = session.get();
     if (id && !next.users.some((user) => user.id === id)) {
       session.clear();
@@ -475,6 +480,7 @@ export default function App() {
         errorBox={errorBox}
         busy={busy}
         syncState={syncState}
+        lastSyncAt={lastSyncAt}
         onRetrySync={retryRemote}
         onAccept={acceptInvite}
         onLogin={authenticate}
@@ -502,6 +508,7 @@ export default function App() {
           run={run}
           commit={commit}
           syncState={syncState}
+          lastSyncAt={lastSyncAt}
           onRetrySync={retryRemote}
           clearError={() => setError('')}
           notify={notify}
@@ -867,7 +874,7 @@ export default function App() {
           </span>
           <div>
             <ThemeToggle />
-            <SyncBadge state={syncState} onRetry={retryRemote} />
+            <SyncBadge state={syncState} lastSyncAt={lastSyncAt} onRetry={retryRemote} />
             <button
               className="icon-button"
               aria-label="Abrir minha caixa"

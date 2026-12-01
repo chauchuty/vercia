@@ -89,6 +89,7 @@ interface Props {
   run: (action: () => void | Promise<void>) => Promise<void>;
   commit: (data: Database) => void;
   syncState: SyncState;
+  lastSyncAt?: Date | null;
   onRetrySync: () => void;
   clearError: () => void;
   notify: (message: string) => void;
@@ -104,6 +105,7 @@ export default function AdminScreen({
   run,
   commit,
   syncState,
+  lastSyncAt,
   onRetrySync,
   clearError,
   notify,
@@ -218,7 +220,7 @@ export default function AdminScreen({
             </strong>
           </span>
           <div className="admin-topbar-actions">
-            <SyncBadge state={syncState} onRetry={onRetrySync} />
+            <SyncBadge state={syncState} lastSyncAt={lastSyncAt} onRetry={onRetrySync} />
             <ThemeToggle />
             <button className="icon-button" aria-label="Minha conta" onClick={onAccount}>
               <Settings size={19} />

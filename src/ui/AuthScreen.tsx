@@ -41,6 +41,7 @@ interface Props {
   errorBox: ReactNode;
   busy: boolean;
   syncState: SyncState;
+  lastSyncAt?: Date | null;
   onRetrySync: () => void;
   onAccept: (e: FormEvent<HTMLFormElement>) => void;
   onLogin: (e: FormEvent<HTMLFormElement>) => void;
@@ -54,6 +55,7 @@ export default function AuthScreen({
   errorBox,
   busy,
   syncState,
+  lastSyncAt,
   onRetrySync,
   onAccept,
   onLogin,
@@ -63,7 +65,7 @@ export default function AuthScreen({
     <div className="auth-shell">
       <header className="standalone-topbar">
         <ThemeToggle />
-        <SyncBadge state={syncState} onRetry={onRetrySync} />
+        <SyncBadge state={syncState} lastSyncAt={lastSyncAt} onRetry={onRetrySync} />
       </header>
       <main className="auth-main">
         <div className="auth-form">
