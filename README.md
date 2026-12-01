@@ -16,6 +16,12 @@ npm run build
 npm test
 ```
 
+Para testar o PWA (service worker e instalação), rode `npm run build` e depois `npm run preview`. O service worker só é gerado no build de produção e exige HTTPS ou localhost.
+
+## PWA
+
+O build gera `manifest.webmanifest`, `sw.js` e ícones em `public/icons` (regerados por `node scripts/generate-icons.mjs`). O app pode ser instalado na tela inicial e abre offline com os dados salvos neste dispositivo, mostrando o estado “Sem conexão” e um botão para tentar novamente. Publicar, conversar e confirmar ciência continuam dependendo de conexão.
+
 ## Fluxo de uso
 
 1. Entre com a conta Administrador e crie uma conta de gestor. Entre com essa conta para criar, selecionar e configurar instituições.

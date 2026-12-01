@@ -156,34 +156,43 @@ export default function App() {
     const apply = (next: Database) => {
       if (active) applyRemote(next);
     };
-    const timeout = new Promise<never>((_, reject) => {
-      window.setTimeout(
-        () => reject(Error('Tempo esgotado ao carregar o banco compartilhado.')),
-        15000,
-      );
-    });
-    Promise.race([remoteDatabase.load(), timeout])
-      .then(async (remote) => {
-        if (!active) return;
-        if (remote) {
-          apply(remote);
-          setRemoteReady(true);
-          return;
-        }
-        // Primeiro acesso ao projeto: publica a base local como semente.
-        if (initial.db) await remoteDatabase.save(initial.db);
-        if (active) {
-          setRemoteReady(true);
-          setSyncState('online');
-        }
-      })
-      .catch((e: Error) => {
-        if (active) {
-          setSyncState('offline');
-          setError(`Banco compartilhado indisponível: ${e.message}`);
-          scheduleRetry();
-        }
+    const attempt = () => {
+      const timeout = new Promise<never>((_, reject) => {
+        window.setTimeout(
+          () => reject(Error('Tempo esgotado ao carregar o banco compartilhado.')),
+          15000,
+        );
       });
+      Promise.race([remoteDatabase.load(), timeout])
+        .then(async (remote) => {
+          if (!active) return;
+          if (remote) {
+            apply(remote);
+            setRemoteReady(true);
+            return;
+          }
+          // Primeiro acesso ao projeto: publica a base local como semente.
+          if (initial.db) await remoteDatabase.save(initial.db);
+          if (active) {
+            setRemoteReady(true);
+            setSyncState('online');
+          }
+        })
+        .catch((e: Error) => {
+          if (active) {
+            setSyncState('offline');
+            setError(`Banco compartilhado indisponível: ${e.message}`);
+            scheduleRetry();
+          }
+        });
+    };
+    if (navigator.onLine) attempt();
+    else {
+      // Sem internet: não espera o tempo limite; usa a cópia local na hora.
+      setSyncState('offline');
+      setError('Sem conexão. Usando os dados salvos neste dispositivo.');
+      scheduleRetry();
+    }
     const unsubscribe = remoteDatabase.subscribe(apply, (e) => {
       if (active) {
         setSyncState('offline');
