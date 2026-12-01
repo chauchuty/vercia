@@ -13,6 +13,7 @@ import {
 import PasswordInput from './PasswordInput';
 import PhoneInput from './PhoneInput';
 import ThemeToggle from './ThemeToggle';
+import SyncBadge, { type SyncState } from './SyncBadge';
 import AdminReports from './AdminReports';
 import type { Database, User } from '../domain/models';
 import {
@@ -80,6 +81,8 @@ interface Props {
   busy: boolean;
   run: (action: () => void | Promise<void>) => Promise<void>;
   commit: (data: Database) => void;
+  syncState: SyncState;
+  onRetrySync: () => void;
   clearError: () => void;
   notify: (message: string) => void;
 }
@@ -93,6 +96,8 @@ export default function AdminScreen({
   busy,
   run,
   commit,
+  syncState,
+  onRetrySync,
   clearError,
   notify,
 }: Props) {
@@ -205,6 +210,7 @@ export default function AdminScreen({
             </strong>
           </span>
           <div className="admin-topbar-actions">
+            <SyncBadge state={syncState} onRetry={onRetrySync} />
             <ThemeToggle />
             <button className="icon-button" aria-label="Minha conta" onClick={onAccount}>
               <Settings size={19} />
@@ -250,7 +256,11 @@ export default function AdminScreen({
                 <div className="panel-heading">
                   <div>
                     <h2>Atividades dos gestores</h2>
-                    <p>Alterações registradas neste navegador.</p>
+                    <p>
+                      {syncState === 'local' || syncState === 'offline'
+                        ? 'Alterações registradas neste navegador.'
+                        : 'Alterações registradas no banco compartilhado.'}
+                    </p>
                   </div>
                 </div>
                 {activities.length ? (
@@ -273,7 +283,7 @@ export default function AdminScreen({
                 <div className="panel-heading">
                   <div>
                     <h2>Backup dos dados</h2>
-                    <p>Exporte uma cópia ou restaure os dados salvos neste navegador.</p>
+                    <p>Exporte uma cópia dos dados atuais ou restaure um backup.</p>
                   </div>
                 </div>
                 <div className="admin-panel-body">

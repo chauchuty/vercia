@@ -278,6 +278,20 @@ nav button.active {
 .local-chip.is-offline .status-dot {
   background: #c2762a;
 }
+.local-chip .link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 10px;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Na tela de entrada o selo (e o botão de tentar novamente) fica sempre visível. */
+.standalone-topbar .local-chip {
+  display: flex;
+}
 .profile {
   border-top: 1px solid var(--line);
   padding: 20px 0;

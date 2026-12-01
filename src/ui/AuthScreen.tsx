@@ -1,5 +1,6 @@
 import Brand from './Brand';
 import ThemeToggle from './ThemeToggle';
+import SyncBadge, { type SyncState } from './SyncBadge';
 import PasswordInput from './PasswordInput';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
@@ -39,6 +40,8 @@ interface Props {
   inviteToken: string;
   errorBox: ReactNode;
   busy: boolean;
+  syncState: SyncState;
+  onRetrySync: () => void;
   onAccept: (e: FormEvent<HTMLFormElement>) => void;
   onLogin: (e: FormEvent<HTMLFormElement>) => void;
   onBack: () => void;
@@ -50,6 +53,8 @@ export default function AuthScreen({
   inviteToken,
   errorBox,
   busy,
+  syncState,
+  onRetrySync,
   onAccept,
   onLogin,
   onBack,
@@ -58,6 +63,7 @@ export default function AuthScreen({
     <div className="auth-shell">
       <header className="standalone-topbar">
         <ThemeToggle />
+        <SyncBadge state={syncState} onRetry={onRetrySync} />
       </header>
       <main className="auth-main">
         <div className="auth-form">
@@ -150,7 +156,13 @@ export default function AuthScreen({
           )}
           <div className="local-note">
             <span />
-            Versão local · dados salvos neste navegador
+            {syncState === 'online'
+              ? 'Banco compartilhado · dados sincronizados entre dispositivos'
+              : syncState === 'offline'
+                ? 'Sem conexão · usando a cópia deste navegador'
+                : syncState === 'connecting'
+                  ? 'Conectando ao banco compartilhado…'
+                  : 'Versão local · dados salvos neste navegador'}
           </div>
         </div>
       </main>

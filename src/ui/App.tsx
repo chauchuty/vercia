@@ -44,6 +44,7 @@ import {
 import type { Database, Notice, Priority, User } from '../domain/models';
 import { loadDatabase, saveDatabase, session, DATABASE_KEY } from '../data/storage';
 import { remoteDatabase, isRemoteConflict } from '../data/remoteDatabase';
+import SyncBadge, { type SyncState } from './SyncBadge';
 import { createUser, markTutorialSeen, normalizeEmail, verifyPassword } from '../application/auth';
 import {
   publishNotice,
@@ -83,12 +84,19 @@ export default function App() {
   const [editingInstitution, setEditingInstitution] = useState(false);
   const [page, setPage] = useState('dashboard');
   const [error, setError] = useState(initial.error);
-  const [syncState, setSyncState] = useState<'local' | 'connecting' | 'online' | 'offline'>(
+  const [syncState, setSyncState] = useState<SyncState>(
     remoteDatabase.enabled ? 'connecting' : 'local',
   );
+  const [retryKey, setRetryKey] = useState(0);
   // Só gravamos no banco compartilhado depois de carregar a versão do servidor;
   // caso contrário a cópia local antiga poderia sobrescrever dados de outros usuários.
   const [remoteReady, setRemoteReady] = useState(!remoteDatabase.enabled);
+  function retryRemote() {
+    if (!remoteDatabase.enabled) return;
+    setRemoteReady(false);
+    setSyncState('connecting');
+    setRetryKey((key) => key + 1);
+  }
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
@@ -169,7 +177,7 @@ export default function App() {
       active = false;
       unsubscribe();
     };
-  }, [initial.db]);
+  }, [initial.db, retryKey]);
   useEffect(() => {
     if (!db) return;
     const publishDue = () => {
@@ -451,6 +459,8 @@ export default function App() {
         inviteToken={inviteToken}
         errorBox={errorBox}
         busy={busy}
+        syncState={syncState}
+        onRetrySync={retryRemote}
         onAccept={acceptInvite}
         onLogin={authenticate}
         onBack={() => {
@@ -476,6 +486,8 @@ export default function App() {
           busy={busy}
           run={run}
           commit={commit}
+          syncState={syncState}
+          onRetrySync={retryRemote}
           clearError={() => setError('')}
           notify={notify}
           onAccount={() => openModal('account')}
@@ -840,23 +852,7 @@ export default function App() {
           </span>
           <div>
             <ThemeToggle />
-            <span
-              className={`local-chip${syncState === 'offline' ? ' is-offline' : ''}`}
-              title={
-                syncState === 'online'
-                  ? 'Dados sincronizados com o Firestore'
-                  : syncState === 'offline'
-                    ? 'Sem conexão com o Firestore; usando a cópia deste navegador'
-                    : 'Dados salvos somente neste navegador'
-              }
-            >
-              <span className="status-dot" />
-              {syncState === 'online'
-                ? 'Base compartilhada'
-                : syncState === 'offline'
-                  ? 'Sem conexão'
-                  : 'Ambiente local'}
-            </span>
+            <SyncBadge state={syncState} onRetry={retryRemote} />
             <button
               className="icon-button"
               aria-label="Abrir minha caixa"
@@ -1235,7 +1231,11 @@ export default function App() {
           )}
           <footer>
             Vercia <span>Comunicação que aproxima.</span>
-            <small>Dados armazenados somente neste navegador.</small>
+            <small>
+              {remoteDatabase.enabled
+                ? 'Dados sincronizados com o banco compartilhado.'
+                : 'Dados armazenados somente neste navegador.'}
+            </small>
           </footer>
         </main>
       </div>

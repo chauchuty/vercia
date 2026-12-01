@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Database, User } from '../domain/models';
 import { membershipIsActive } from '../application/service';
 import { date } from './helpers';
+import { remoteDatabase } from '../data/remoteDatabase';
 
 export default function AdminReports({ data, managers }: { data: Database; managers: User[] }) {
   const [selected, setSelected] = useState('all');
@@ -119,8 +120,10 @@ export default function AdminReports({ data, managers }: { data: Database; manag
         </div>
       )}
       <p className="help report-note">
-        Os dados e as atividades disponíveis são os registrados neste navegador. As contagens são
-        por instituição vinculada ao gestor.
+        {remoteDatabase.enabled
+          ? 'Os dados e as atividades disponíveis estão no banco compartilhado.'
+          : 'Os dados e as atividades disponíveis são os registrados neste navegador.'}{' '}
+        As contagens são por instituição vinculada ao gestor.
       </p>
     </>
   );

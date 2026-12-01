@@ -4,6 +4,7 @@ import { Modal } from './components';
 import type { Database, Notice, User } from '../domain/models';
 import { sendNoticeMessage } from '../application/service';
 import { uid, date } from './helpers';
+import { remoteDatabase } from '../data/remoteDatabase';
 
 interface Props {
   data: Database;
@@ -105,7 +106,11 @@ export default function NoticeConversation({
           )}
         </>
       )}
-      <p className="help">Mensagens salvas neste navegador.</p>
+      <p className="help">
+        {remoteDatabase.enabled
+          ? 'Mensagens da conversa, compartilhadas entre dispositivos.'
+          : 'Mensagens salvas neste navegador.'}
+      </p>
       {composing &&
         createPortal(
           <Modal title="Enviar mensagem" onClose={() => setComposing(false)}>
