@@ -20,7 +20,7 @@ Para testar o PWA (service worker e instalação), rode `npm run build` e depois
 
 ## PWA
 
-O build gera `manifest.webmanifest`, `sw.js` e ícones em `public/icons` (regerados por `node scripts/generate-icons.mjs`). O app pode ser instalado na tela inicial e abre offline com os dados salvos neste dispositivo, mostrando o estado “Sem conexão” e um botão para tentar novamente. Publicar, conversar e confirmar ciência continuam dependendo de conexão.
+O build gera `manifest.webmanifest`, `sw.js` e ícones em `public/icons` (regerados por `node scripts/generate-icons.mjs`). O app pode ser instalado na tela inicial e abre offline com os dados salvos neste dispositivo, mostrando o estado “Sem conexão” e um botão para tentar novamente. Publicar, conversar, confirmar ciência e qualquer alteração no banco compartilhado dependem de conexão: sem ela, o app avisa e não grava, em vez de descartar a alteração ao reconectar.
 
 ## Fluxo de uso
 

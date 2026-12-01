@@ -208,13 +208,29 @@ export default function App() {
     };
   }, [initial.db, retryKey]);
   useEffect(() => {
+    if (!remoteDatabase.enabled) return;
+    // Perder a conexão no meio da sessão também bloqueia gravações: sem isso,
+    // a alteração ficaria só no navegador e seria descartada ao reconectar.
+    const goOffline = () => {
+      setSyncState('offline');
+      setRemoteReady(false);
+    };
+    window.addEventListener('offline', goOffline);
+    return () => window.removeEventListener('offline', goOffline);
+  }, []);
+  useEffect(() => {
     if (!db) return;
     const publishDue = () => {
+      // Agendamentos são publicados somente com o banco compartilhado ativo;
+      // ao reconectar o ciclo recomeça e publica o que estiver vencido.
+      if (remoteDatabase.enabled && !remoteReady) return;
       const next = publishScheduledNotices(db);
       if (next === db) return;
-      saveDatabase(next);
-      if (remoteReady) void remoteDatabase.save(next).catch(() => {});
-      setDb(next);
+      try {
+        commit(next);
+      } catch {
+        // Sem conexão: tenta de novo no próximo ciclo.
+      }
     };
     publishDue();
     const timer = window.setInterval(publishDue, 30000);
@@ -228,7 +244,13 @@ export default function App() {
     setToast(message);
     window.setTimeout(() => setToast(''), 4500);
   }
-  function commit(next: Database) {
+  function commit(next: Database, options: { allowOffline?: boolean } = {}) {
+    // Sem o banco compartilhado carregado, gravar só no navegador daria a
+    // impressão de que a ação foi salva — e ela seria descartada ao reconectar.
+    if (remoteDatabase.enabled && !options.allowOffline && !remoteReady)
+      throw Error(
+        'Sem conexão com o banco compartilhado. A alteração não foi salva; tente novamente quando a conexão voltar.',
+      );
     const actor = db?.users.find((u) => u.id === userId);
     if (
       db &&
@@ -501,7 +523,7 @@ export default function App() {
     );
   function finishTutorial() {
     if (!user) return;
-    commit({ ...data, users: markTutorialSeen(data.users, user.id) });
+    commit({ ...data, users: markTutorialSeen(data.users, user.id) }, { allowOffline: true });
   }
   const tutorial = !user.tutorialSeen ? (
     <Tutorial user={user} manager={manager} onFinish={finishTutorial} />
@@ -666,7 +688,7 @@ export default function App() {
   const currentNotice = notices.find((n) => n.id === selected);
   function openNotice(n: Notice) {
     run(() => {
-      commit(recordReceipt(data, actor.id, n.id));
+      commit(recordReceipt(data, actor.id, n.id), { allowOffline: true });
       openModal('read', n.id);
     });
   }
