@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import type { Database, Notice, Priority, User } from '../domain/models';
 import { loadDatabase, saveDatabase, session, DATABASE_KEY } from '../data/storage';
-import { remoteDatabase } from '../data/remoteDatabase';
+import { remoteDatabase, isRemoteConflict } from '../data/remoteDatabase';
 import { createUser, markTutorialSeen, normalizeEmail, verifyPassword } from '../application/auth';
 import {
   publishNotice,
@@ -113,22 +113,24 @@ export default function App() {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+  function applyRemote(next: Database) {
+    saveDatabase(next);
+    setDb(next);
+    setSyncState('online');
+    setRemoteReady(true);
+    const id = session.get();
+    if (id && !next.users.some((user) => user.id === id)) {
+      session.clear();
+      setUserId(null);
+    }
+  }
   // Banco compartilhado (Firestore): carrega, acompanha alterações de outros
   // dispositivos e mantém a cópia local como cache/fallback offline.
   useEffect(() => {
     if (!remoteDatabase.enabled) return;
     let active = true;
     const apply = (next: Database) => {
-      if (!active) return;
-      saveDatabase(next);
-      setDb(next);
-      setSyncState('online');
-      setRemoteReady(true);
-      const id = session.get();
-      if (id && !next.users.some((user) => user.id === id)) {
-        session.clear();
-        setUserId(null);
-      }
+      if (active) applyRemote(next);
     };
     const timeout = new Promise<never>((_, reject) => {
       window.setTimeout(
@@ -226,6 +228,16 @@ export default function App() {
     setDb(next);
     if (remoteDatabase.enabled && remoteReady)
       void remoteDatabase.save(next).catch((e: Error) => {
+        if (isRemoteConflict(e)) {
+          setError(e.message);
+          void remoteDatabase
+            .load()
+            .then((remote) => {
+              if (remote) applyRemote(remote);
+            })
+            .catch(() => {});
+          return;
+        }
         setSyncState('offline');
         setError(`Não foi possível salvar no banco compartilhado: ${e.message}`);
       });

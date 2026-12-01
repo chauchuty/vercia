@@ -15,6 +15,23 @@ export function toDatabase(payload: unknown): Database {
   return parseDatabase(JSON.stringify(payload));
 }
 
+/** Outra aba/dispositivo gravou entre a leitura e a gravação desta alteração. */
+export class RemoteConflictError extends Error {
+  constructor() {
+    super(
+      'Os dados foram alterados por outra pessoa enquanto você editava. A versão mais recente será recarregada.',
+    );
+    this.name = 'RemoteConflictError';
+  }
+}
+
+export function isRemoteConflict(error: unknown) {
+  return (
+    error instanceof RemoteConflictError ||
+    (error as { name?: string } | null)?.name === 'RemoteConflictError'
+  );
+}
+
 async function documentRef() {
   const separator = REMOTE_DOCUMENT_PATH.indexOf('/');
   if (separator < 1)
@@ -27,7 +44,18 @@ async function documentRef() {
   );
 }
 
+function revisionOf(data: Record<string, unknown> | undefined) {
+  const value = Number(data?.rev);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 let authentication: Promise<void> | null = null;
+/** Última revisão conhecida do documento; base para detectar gravações concorrentes. */
+let currentRevision = 0;
+/** Serializa as gravações para uma alteração nossa nunca conflitar com a anterior. */
+let saveQueue: Promise<void> = Promise.resolve();
+/** Enquanto gravamos, snapshots antigos não podem "rebaixar" a revisão conhecida. */
+let saving = false;
 
 /**
  * O Firebase exige uma sessão para aplicar as regras de segurança. Usamos login
@@ -58,20 +86,52 @@ export const remoteDatabase = {
     await ensureAuthenticated();
     const { getDoc } = await import('firebase/firestore');
     const snapshot = await getDoc(await documentRef());
-    if (!snapshot.exists()) return null;
-    return toDatabase(snapshot.data()?.payload);
+    if (!snapshot.exists()) {
+      currentRevision = 0;
+      return null;
+    }
+    const data = snapshot.data();
+    currentRevision = revisionOf(data);
+    return toDatabase(data?.payload);
   },
 
-  /** Substitui a base compartilhada pela versão informada. */
-  async save(db: Database): Promise<void> {
-    if (!enabled) return;
-    await ensureAuthenticated();
-    const { serverTimestamp, setDoc } = await import('firebase/firestore');
-    await setDoc(await documentRef(), {
-      version: db.version,
-      payload: JSON.parse(JSON.stringify(db)),
-      updatedAt: serverTimestamp(),
+  /**
+   * Substitui a base compartilhada pela versão informada.
+   * Usa transação + revisão: se o documento mudou desde a última leitura, a
+   * gravação é recusada com `RemoteConflictError` em vez de apagar o trabalho
+   * de outra pessoa.
+   */
+  save(db: Database): Promise<void> {
+    if (!enabled) return Promise.resolve();
+    const write = saveQueue.then(async () => {
+      await ensureAuthenticated();
+      const { runTransaction, serverTimestamp } = await import('firebase/firestore');
+      const reference = await documentRef();
+      const database = await firestore();
+      saving = true;
+      try {
+        const revision = await runTransaction(database, async (transaction) => {
+          const snapshot = await transaction.get(reference);
+          const serverRevision = snapshot.exists() ? revisionOf(snapshot.data()) : 0;
+          if (snapshot.exists() && serverRevision !== currentRevision)
+            throw new RemoteConflictError();
+          const nextRevision = serverRevision + 1;
+          transaction.set(reference, {
+            version: db.version,
+            payload: JSON.parse(JSON.stringify(db)),
+            rev: nextRevision,
+            updatedAt: serverTimestamp(),
+          });
+          return nextRevision;
+        });
+        currentRevision = revision;
+      } finally {
+        saving = false;
+      }
     });
+    // A fila continua mesmo se esta gravação falhar.
+    saveQueue = write.catch(() => {});
+    return write;
   },
 
   /** Acompanha alterações feitas por outros dispositivos. */
@@ -90,7 +150,10 @@ export const remoteDatabase = {
           (snapshot) => {
             if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
             try {
-              onChange(toDatabase(snapshot.data()?.payload));
+              const data = snapshot.data();
+              // Revisões só crescem; ignora snapshots atrasados.
+              if (!saving) currentRevision = Math.max(currentRevision, revisionOf(data));
+              onChange(toDatabase(data?.payload));
             } catch (error) {
               onError?.(error as Error);
             }
