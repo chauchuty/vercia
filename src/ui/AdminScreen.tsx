@@ -1,6 +1,7 @@
 import Brand from './Brand';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
+  AlertTriangle,
   Building2,
   ChartNoAxesCombined,
   Download,
@@ -15,6 +16,12 @@ import PhoneInput from './PhoneInput';
 import ThemeToggle from './ThemeToggle';
 import SyncBadge, { type SyncState } from './SyncBadge';
 import AdminReports from './AdminReports';
+import {
+  DATABASE_WARNING_BYTES,
+  FIRESTORE_DOCUMENT_LIMIT,
+  databaseSizeBytes,
+  formatBytes,
+} from '../data/size';
 import type { Database, User } from '../domain/models';
 import {
   backupFileName,
@@ -111,6 +118,7 @@ export default function AdminScreen({
       (u.isManager || data.memberships.some((m) => m.userId === u.id && m.role === 'manager')),
   );
   const activities = [...(data.managerActivities || [])].reverse();
+  const databaseSize = databaseSizeBytes(data);
   const editing = managers.find((manager) => manager.id === editingId);
 
   function exportBackup() {
@@ -284,6 +292,16 @@ export default function AdminScreen({
                   <div>
                     <h2>Backup dos dados</h2>
                     <p>Exporte uma cópia dos dados atuais ou restaure um backup.</p>
+                    <p className="help backup-size">
+                      Tamanho atual: {formatBytes(databaseSize)} de{' '}
+                      {formatBytes(FIRESTORE_DOCUMENT_LIMIT)} por documento.
+                    </p>
+                    {databaseSize >= DATABASE_WARNING_BYTES && (
+                      <p className="help backup-warning">
+                        <AlertTriangle size={14} /> O banco está ficando grande. Arquive
+                        notificações antigas para não atingir o limite do Firestore.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="admin-panel-body">

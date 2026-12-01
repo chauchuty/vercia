@@ -292,6 +292,15 @@ nav button.active {
 .standalone-topbar .local-chip {
   display: flex;
 }
+.backup-size {
+  font-size: 11px;
+}
+.backup-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b45309;
+}
 .profile {
   border-top: 1px solid var(--line);
   padding: 20px 0;

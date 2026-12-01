@@ -137,6 +137,17 @@ export default function App() {
   useEffect(() => {
     if (!remoteDatabase.enabled) return;
     let active = true;
+    let retryTimer: number | undefined;
+    const scheduleRetry = () => {
+      window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => {
+        if (active) retryRemote();
+      }, 30000);
+    };
+    const retryOnReconnect = () => {
+      if (active) retryRemote();
+    };
+    window.addEventListener('online', retryOnReconnect);
     const apply = (next: Database) => {
       if (active) applyRemote(next);
     };
@@ -165,16 +176,20 @@ export default function App() {
         if (active) {
           setSyncState('offline');
           setError(`Banco compartilhado indisponível: ${e.message}`);
+          scheduleRetry();
         }
       });
     const unsubscribe = remoteDatabase.subscribe(apply, (e) => {
       if (active) {
         setSyncState('offline');
         setError(`Banco compartilhado indisponível: ${e.message}`);
+        scheduleRetry();
       }
     });
     return () => {
       active = false;
+      window.clearTimeout(retryTimer);
+      window.removeEventListener('online', retryOnReconnect);
       unsubscribe();
     };
   }, [initial.db, retryKey]);
