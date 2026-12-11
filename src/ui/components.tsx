@@ -5,6 +5,7 @@ export function PriorityIcon({ value }: { value: Priority }) {
   const Icon = { low: ArrowDown, medium: Minus, high: ArrowUp, urgent: Flame }[value];
   return (
     <span
+      role="img"
       className={`priority ${value}`}
       title={`Prioridade ${priorities[value]}`}
       aria-label={`Prioridade ${priorities[value]}`}

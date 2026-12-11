@@ -63,6 +63,15 @@ import {
   assertNoticeContent,
   assertScheduledAt,
 } from '../domain/content';
+
+/** Remove o convite da URL sem descartar outros parÃ¢metros (ex.: ?local=1). */
+function clearInviteFromUrl() {
+  const params = new URLSearchParams(location.search);
+  params.delete('invite');
+  const query = params.toString();
+  history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}`);
+}
+
 export default function App() {
   const [initial] = useState(() => {
     try {
@@ -89,11 +98,11 @@ export default function App() {
   );
   const [retryKey, setRetryKey] = useState(0);
   const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
-  // Só gravamos no banco compartilhado depois de carregar a versão do servidor;
-  // caso contrário a cópia local antiga poderia sobrescrever dados de outros usuários.
+  // SÃ³ gravamos no banco compartilhado depois de carregar a versÃ£o do servidor;
+  // caso contrÃ¡rio a cÃ³pia local antiga poderia sobrescrever dados de outros usuÃ¡rios.
   const [remoteReady, setRemoteReady] = useState(!remoteDatabase.enabled);
-  // Alteração que não chegou ao servidor (ex.: queda de rede durante a gravação).
-  // É reenviada antes de recarregar, para não ser descartada silenciosamente.
+  // AlteraÃ§Ã£o que nÃ£o chegou ao servidor (ex.: queda de rede durante a gravaÃ§Ã£o).
+  // Ã‰ reenviada antes de recarregar, para nÃ£o ser descartada silenciosamente.
   const pendingSave = useRef<Database | null>(null);
   async function retryRemote() {
     if (!remoteDatabase.enabled) return;
@@ -109,7 +118,7 @@ export default function App() {
       } catch (error) {
         if (!isRemoteConflict(error)) {
           setSyncState('offline');
-          setError(`Não foi possível salvar no banco compartilhado: ${(error as Error).message}`);
+          setError(`NÃ£o foi possÃ­vel salvar no banco compartilhado: ${(error as Error).message}`);
           return;
         }
         pendingSave.current = null;
@@ -133,7 +142,7 @@ export default function App() {
   );
   useEffect(() => {
     // Com o banco compartilhado, outras abas chegam pelo Firestore; observar o
-    // LocalStorage aqui aplicaria uma cópia local possivelmente desatualizada.
+    // LocalStorage aqui aplicaria uma cÃ³pia local possivelmente desatualizada.
     if (remoteDatabase.enabled) return;
     const sync = (event: StorageEvent) => {
       if (event.key === DATABASE_KEY) {
@@ -159,8 +168,8 @@ export default function App() {
       setUserId(null);
     }
   }
-  // Banco compartilhado (Firestore): carrega, acompanha alterações de outros
-  // dispositivos e mantém a cópia local como cache/fallback offline.
+  // Banco compartilhado (Firestore): carrega, acompanha alteraÃ§Ãµes de outros
+  // dispositivos e mantÃ©m a cÃ³pia local como cache/fallback offline.
   useEffect(() => {
     if (!remoteDatabase.enabled) return;
     let active = true;
@@ -203,22 +212,22 @@ export default function App() {
         .catch((e: Error) => {
           if (active) {
             setSyncState('offline');
-            setError(`Banco compartilhado indisponível: ${e.message}`);
+            setError(`Banco compartilhado indisponÃ­vel: ${e.message}`);
             scheduleRetry();
           }
         });
     };
     if (navigator.onLine) attempt();
     else {
-      // Sem internet: não espera o tempo limite; usa a cópia local na hora.
+      // Sem internet: nÃ£o espera o tempo limite; usa a cÃ³pia local na hora.
       setSyncState('offline');
-      setError('Sem conexão. Usando os dados salvos neste dispositivo.');
+      setError('Sem conexÃ£o. Usando os dados salvos neste dispositivo.');
       scheduleRetry();
     }
     const unsubscribe = remoteDatabase.subscribe(apply, (e) => {
       if (active) {
         setSyncState('offline');
-        setError(`Banco compartilhado indisponível: ${e.message}`);
+        setError(`Banco compartilhado indisponÃ­vel: ${e.message}`);
         scheduleRetry();
       }
     });
@@ -231,8 +240,8 @@ export default function App() {
   }, [initial.db, retryKey]);
   useEffect(() => {
     if (!remoteDatabase.enabled) return;
-    // Perder a conexão no meio da sessão também bloqueia gravações: sem isso,
-    // a alteração ficaria só no navegador e seria descartada ao reconectar.
+    // Perder a conexÃ£o no meio da sessÃ£o tambÃ©m bloqueia gravaÃ§Ãµes: sem isso,
+    // a alteraÃ§Ã£o ficaria sÃ³ no navegador e seria descartada ao reconectar.
     const goOffline = () => {
       setSyncState('offline');
       setRemoteReady(false);
@@ -243,15 +252,15 @@ export default function App() {
   useEffect(() => {
     if (!db) return;
     const publishDue = () => {
-      // Agendamentos são publicados somente com o banco compartilhado ativo;
-      // ao reconectar o ciclo recomeça e publica o que estiver vencido.
+      // Agendamentos sÃ£o publicados somente com o banco compartilhado ativo;
+      // ao reconectar o ciclo recomeÃ§a e publica o que estiver vencido.
       if (remoteDatabase.enabled && !remoteReady) return;
       const next = publishScheduledNotices(db);
       if (next === db) return;
       try {
         commit(next);
       } catch {
-        // Sem conexão: tenta de novo no próximo ciclo.
+        // Sem conexÃ£o: tenta de novo no prÃ³ximo ciclo.
       }
     };
     publishDue();
@@ -267,11 +276,11 @@ export default function App() {
     window.setTimeout(() => setToast(''), 4500);
   }
   function commit(next: Database, options: { allowOffline?: boolean } = {}) {
-    // Sem o banco compartilhado carregado, gravar só no navegador daria a
-    // impressão de que a ação foi salva — e ela seria descartada ao reconectar.
+    // Sem o banco compartilhado carregado, gravar sÃ³ no navegador daria a
+    // impressÃ£o de que a aÃ§Ã£o foi salva â€” e ela seria descartada ao reconectar.
     if (remoteDatabase.enabled && !options.allowOffline && !remoteReady)
       throw Error(
-        'Sem conexão com o banco compartilhado. A alteração não foi salva; tente novamente quando a conexão voltar.',
+        'Sem conexÃ£o com o banco compartilhado. A alteraÃ§Ã£o nÃ£o foi salva; tente novamente quando a conexÃ£o voltar.',
       );
     const actor = db?.users.find((u) => u.id === userId);
     if (
@@ -282,11 +291,11 @@ export default function App() {
         db.memberships.some((m) => m.userId === actor.id && m.active && m.role === 'manager'))
     ) {
       const labels = {
-        institutions: 'instituições',
-        memberships: 'vínculos',
+        institutions: 'instituiÃ§Ãµes',
+        memberships: 'vÃ­nculos',
         categories: 'categorias',
         invites: 'convites',
-        notices: 'notificações',
+        notices: 'notificaÃ§Ãµes',
       } as const;
       const changes = (Object.keys(labels) as (keyof typeof labels)[]).filter(
         (key) => JSON.stringify(db[key]) !== JSON.stringify(next[key]),
@@ -329,7 +338,7 @@ export default function App() {
           pendingSave.current = next;
           setSyncState('offline');
           setError(
-            `Não foi possível salvar no banco compartilhado: ${e.message} A alteração ficou pendente e será reenviada.`,
+            `NÃ£o foi possÃ­vel salvar no banco compartilhado: ${e.message} A alteraÃ§Ã£o ficou pendente e serÃ¡ reenviada.`,
           );
         });
     if (userId && !next.users.some((user) => user.id === userId)) {
@@ -351,14 +360,14 @@ export default function App() {
   if (!db)
     return (
       <main className="fatal">
-        <h1>Não foi possível abrir o Vercia</h1>
+        <h1>NÃ£o foi possÃ­vel abrir o Vercia</h1>
         <p role="alert">{error}</p>
       </main>
     );
   if (syncState === 'connecting')
     return (
       <main className="fatal">
-        <h1>Conectando ao banco compartilhado…</h1>
+        <h1>Conectando ao banco compartilhadoâ€¦</h1>
         <p>Carregando os dados mais recentes antes de liberar o acesso.</p>
       </main>
     );
@@ -414,7 +423,7 @@ export default function App() {
         user.isAdministrator ||
         !(user.isManager || memberships.some((m) => m.role === 'manager'))
       )
-        throw Error('Somente gestores podem criar instituições.');
+        throw Error('Somente gestores podem criar instituiÃ§Ãµes.');
       const name = input(f, 'institution');
       const id = uid();
       const newInstitution = {
@@ -447,9 +456,9 @@ export default function App() {
     await run(async () => {
       const invite = data.invites.find((i) => i.id === inviteToken);
       if (!invite || !validInvite(invite))
-        throw Error('Convite inválido, expirado, utilizado ou revogado.');
+        throw Error('Convite invÃ¡lido, expirado, utilizado ou revogado.');
       if (invite.role !== 'member')
-        throw Error('Este convite antigo de gestor não pode mais ser utilizado.');
+        throw Error('Este convite antigo de gestor nÃ£o pode mais ser utilizado.');
       if (
         invite.validUntil &&
         !membershipIsActive({
@@ -462,7 +471,7 @@ export default function App() {
           validUntil: invite.validUntil,
         })
       )
-        throw Error('A validade do acesso deste convite já terminou.');
+        throw Error('A validade do acesso deste convite jÃ¡ terminou.');
       let u = user;
       let users = data.users;
       if (!u) {
@@ -485,11 +494,12 @@ export default function App() {
         u.isManager ||
         data.memberships.some((m) => m.userId === u!.id && m.role === 'manager')
       )
-        throw Error('Contas de administrador e gestor não podem aceitar convites de usuário.');
+        throw Error('Contas de administrador e gestor nÃ£o podem aceitar convites de usuÃ¡rio.');
       const prior = data.memberships.find(
         (m) => m.userId === u!.id && m.institutionId === invite.institutionId,
       );
-      if (prior && membershipIsActive(prior)) throw Error('Você já participa desta instituição.');
+      if (prior && membershipIsActive(prior))
+        throw Error('VocÃª jÃ¡ participa desta instituiÃ§Ã£o.');
       commit({
         ...data,
         users,
@@ -522,8 +532,8 @@ export default function App() {
       login(u);
       setInstitutionId(invite.institutionId);
       setInviteToken('');
-      history.replaceState(null, '', location.pathname);
-      notify('Convite aceito. Bem-vindo à instituição!');
+      clearInviteFromUrl();
+      notify('Convite aceito. Bem-vindo Ã  instituiÃ§Ã£o!');
     });
   }
   const invite = data.invites.find((i) => i.id === inviteToken);
@@ -549,7 +559,7 @@ export default function App() {
         onLogin={authenticate}
         onBack={() => {
           setInviteToken('');
-          history.replaceState(null, '', location.pathname);
+          clearInviteFromUrl();
         }}
       />
     );
@@ -588,7 +598,7 @@ export default function App() {
               const name = assertValidName(input(form, 'name'));
               const email = assertValidEmail(input(form, 'email'));
               if (data.users.some((u) => normalizeEmail(u.email) === email))
-                throw Error('Já existe uma conta com este e-mail.');
+                throw Error('JÃ¡ existe uma conta com este e-mail.');
               const created = await createUser(
                 name,
                 email,
@@ -677,7 +687,7 @@ export default function App() {
                     ),
                   });
                   setCreatingInstitution(false);
-                  notify('Instituição atualizada.');
+                  notify('InstituiÃ§Ã£o atualizada.');
                 });
               }
             : setup
@@ -712,11 +722,11 @@ export default function App() {
   const mine = published.filter((n) => n.receipts.some((r) => r.userId === user.id));
   const unread = mine.filter((n) => !n.receipts.find((r) => r.userId === user.id)?.openedAt);
   const nav = [
-    { id: 'dashboard', label: 'Visão geral', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'VisÃ£o geral', icon: LayoutDashboard },
     { id: 'inbox', label: 'Minha caixa', icon: Bell },
     ...(manager
       ? [
-          { id: 'notices', label: 'Notificações', icon: Send },
+          { id: 'notices', label: 'NotificaÃ§Ãµes', icon: Send },
           { id: 'members', label: 'Pessoas', icon: Users },
           { id: 'categories', label: 'Categorias', icon: Tags },
           { id: 'invites', label: 'Convites', icon: Link },
@@ -775,17 +785,17 @@ export default function App() {
       close();
       notify(
         editingPublished
-          ? 'Notificação atualizada.'
+          ? 'NotificaÃ§Ã£o atualizada.'
           : old?.status === 'scheduled'
             ? publish
               ? scheduledAt
                 ? 'Agendamento atualizado.'
-                : 'Notificação publicada com sucesso.'
+                : 'NotificaÃ§Ã£o publicada com sucesso.'
               : 'Agendamento cancelado e salvo como rascunho.'
             : publish
               ? scheduledAt
-                ? 'Notificação agendada com sucesso.'
-                : 'Notificação publicada com sucesso.'
+                ? 'NotificaÃ§Ã£o agendada com sucesso.'
+                : 'NotificaÃ§Ã£o publicada com sucesso.'
               : 'Rascunho salvo.',
       );
     });
@@ -864,7 +874,7 @@ export default function App() {
             setCreatingInstitution(true);
           }}
         >
-          <span className="sr-only">Editar instituição</span>
+          <span className="sr-only">Editar instituiÃ§Ã£o</span>
           <span
             className="institution-symbol"
             style={
@@ -879,8 +889,8 @@ export default function App() {
             {institution?.acronym || <Building2 size={21} />}
           </span>
           <span className="institution-label">
-            <strong>{institution?.name || 'Sem instituição'}</strong>
-            <small>{manager ? 'Espaço de gestão' : 'Comunidade escolar'}</small>
+            <strong>{institution?.name || 'Sem instituiÃ§Ã£o'}</strong>
+            <small>{manager ? 'EspaÃ§o de gestÃ£o' : 'Comunidade escolar'}</small>
           </span>
         </button>
         <button
@@ -890,10 +900,10 @@ export default function App() {
             setPage('dashboard');
           }}
         >
-          Trocar instituição
+          Trocar instituiÃ§Ã£o
         </button>
         <span className="nav-label">PRINCIPAL</span>
-        <nav aria-label="Navegação principal">
+        <nav aria-label="NavegaÃ§Ã£o principal">
           {nav.map((item) => (
             <button
               key={item.id}
@@ -912,13 +922,13 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <small className="mobile-scroll-hint">Deslize o menu para ver mais opções</small>
+        <small className="mobile-scroll-hint">Deslize o menu para ver mais opÃ§Ãµes</small>
         <div className="sidebar-bottom">
           <div className="profile">
             <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
             <div>
               <strong>{user.name}</strong>
-              <small>{manager ? 'Gestor' : 'Usuário'}</small>
+              <small>{manager ? 'Gestor' : 'UsuÃ¡rio'}</small>
             </div>
             <button
               className="icon-button"
@@ -937,7 +947,7 @@ export default function App() {
       <div className="workspace">
         <header className="topbar">
           <span>
-            Seu colégio <ChevronRight size={14} />
+            Seu colÃ©gio <ChevronRight size={14} />
             <strong>{nav.find((n) => n.id === page)?.label}</strong>
           </span>
           <div>
@@ -966,30 +976,32 @@ export default function App() {
           {error && !modal && errorBox}
           {!membership ? (
             <Empty
-              title="Você precisa de um convite"
-              description="Peça ao gestor o link de acesso à instituição."
+              title="VocÃª precisa de um convite"
+              description="PeÃ§a ao gestor o link de acesso Ã  instituiÃ§Ã£o."
             />
           ) : (
             <>
               <div className="page-heading">
                 <div>
-                  <span className="eyebrow">{manager ? 'ESPAÇO DO GESTOR' : 'SUA COMUNIDADE'}</span>
+                  <span className="eyebrow">
+                    {manager ? 'ESPAÃ‡O DO GESTOR' : 'SUA COMUNIDADE'}
+                  </span>
                   <h1>
                     {page === 'dashboard'
-                      ? `Olá, ${user.name.split(' ')[0]}`
+                      ? `OlÃ¡, ${user.name.split(' ')[0]}`
                       : nav.find((n) => n.id === page)?.label}
                   </h1>
                   <p>
                     {page === 'dashboard'
                       ? manager
-                        ? 'Veja como anda a comunicação da sua instituição.'
-                        : 'Confira as mensagens da sua instituição.'
+                        ? 'Veja como anda a comunicaÃ§Ã£o da sua instituiÃ§Ã£o.'
+                        : 'Confira as mensagens da sua instituiÃ§Ã£o.'
                       : (
                           {
-                            inbox: 'Tudo o que você precisa saber, em um só lugar.',
+                            inbox: 'Tudo o que vocÃª precisa saber, em um sÃ³ lugar.',
                             notices: 'Mensagens que conectam a sua comunidade.',
-                            members: 'Cada pessoa faz parte dessa conexão.',
-                            categories: 'Organize os grupos da sua instituição.',
+                            members: 'Cada pessoa faz parte dessa conexÃ£o.',
+                            categories: 'Organize os grupos da sua instituiÃ§Ã£o.',
                             invites: 'Abra as portas para sua comunidade.',
                           } as Record<string, string>
                         )[page]}
@@ -1013,7 +1025,7 @@ export default function App() {
                       ? 'Convidar pessoa'
                       : page === 'categories'
                         ? 'Nova categoria'
-                        : 'Nova notificação'}
+                        : 'Nova notificaÃ§Ã£o'}
                   </button>
                 )}
               </div>
@@ -1038,8 +1050,8 @@ export default function App() {
                       {(page === 'inbox'
                         ? [
                             ['all', 'Todas'],
-                            ['unread', 'Não abertas'],
-                            ['pending', 'Confirmação pendente'],
+                            ['unread', 'NÃ£o abertas'],
+                            ['pending', 'ConfirmaÃ§Ã£o pendente'],
                           ]
                         : [
                             ['all', 'Todas'],
@@ -1061,8 +1073,8 @@ export default function App() {
                     <div className="search">
                       <Search size={17} />
                       <input
-                        aria-label="Buscar notificações"
-                        placeholder="Buscar pelo título…"
+                        aria-label="Buscar notificaÃ§Ãµes"
+                        placeholder="Buscar pelo tÃ­tuloâ€¦"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                       />
@@ -1083,14 +1095,14 @@ export default function App() {
                 <section className="panel">
                   <div className="panel-heading">
                     <h2>
-                      Pessoas da instituição <span className="count">{people.length}</span>
+                      Pessoas da instituiÃ§Ã£o <span className="count">{people.length}</span>
                     </h2>
                   </div>
                   <p className="mobile-table-hint">Deslize a tabela para ver todas as colunas</p>
                   <div
                     className="table-wrap"
                     role="region"
-                    aria-label="Pessoas da instituição"
+                    aria-label="Pessoas da instituiÃ§Ã£o"
                     tabIndex={0}
                   >
                     <table>
@@ -1099,9 +1111,9 @@ export default function App() {
                           <th>Pessoa</th>
                           <th>Categorias</th>
                           <th>Perfil</th>
-                          <th>Situação</th>
+                          <th>SituaÃ§Ã£o</th>
                           <th>
-                            <span className="sr-only">Ações</span>
+                            <span className="sr-only">AÃ§Ãµes</span>
                           </th>
                         </tr>
                       </thead>
@@ -1121,7 +1133,7 @@ export default function App() {
                                       <strong>{u.name}</strong>
                                       <small>
                                         {u.email}
-                                        {u.phone ? ` · ${u.phone}` : ''}
+                                        {u.phone ? ` Â· ${u.phone}` : ''}
                                       </small>
                                     </div>
                                   </div>
@@ -1132,7 +1144,7 @@ export default function App() {
                                     .filter(Boolean)
                                     .join(', ') || 'Sem categoria'}
                                 </td>
-                                <td>{m.role === 'manager' ? 'Gestor' : 'Usuário'}</td>
+                                <td>{m.role === 'manager' ? 'Gestor' : 'UsuÃ¡rio'}</td>
                                 <td>
                                   <span
                                     className={`badge ${membershipIsActive(m) ? 'published' : 'archived'}`}
@@ -1170,8 +1182,8 @@ export default function App() {
                   {!categories.length ? (
                     <section className="panel">
                       <Empty
-                        title="Dê um lugar a cada grupo"
-                        description="Crie categorias como Professores, Famílias ou Coordenação."
+                        title="DÃª um lugar a cada grupo"
+                        description="Crie categorias como Professores, FamÃ­lias ou CoordenaÃ§Ã£o."
                       />
                     </section>
                   ) : (
@@ -1208,13 +1220,13 @@ export default function App() {
                 <section className="panel">
                   <div className="panel-heading">
                     <div>
-                      <h2>Convites da instituição</h2>
-                      <p>Copie o link e compartilhe manualmente. Não enviamos e-mails.</p>
+                      <h2>Convites da instituiÃ§Ã£o</h2>
+                      <p>Copie o link e compartilhe manualmente. NÃ£o enviamos e-mails.</p>
                     </div>
                   </div>
                   {!invites.length ? (
                     <Empty
-                      title="Sua comunidade começa com um convite"
+                      title="Sua comunidade comeÃ§a com um convite"
                       description="Convide uma pessoa usando o e-mail dela."
                     />
                   ) : (
@@ -1225,7 +1237,7 @@ export default function App() {
                       <div
                         className="table-wrap"
                         role="region"
-                        aria-label="Convites da instituição"
+                        aria-label="Convites da instituiÃ§Ã£o"
                         tabIndex={0}
                       >
                         <table>
@@ -1234,8 +1246,8 @@ export default function App() {
                               <th>E-mail</th>
                               <th>Perfil</th>
                               <th>Validade</th>
-                              <th>Situação</th>
-                              <th>Ações</th>
+                              <th>SituaÃ§Ã£o</th>
+                              <th>AÃ§Ãµes</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1244,7 +1256,7 @@ export default function App() {
                               .map((i) => (
                                 <tr key={i.id}>
                                   <td>{i.email}</td>
-                                  <td>{i.role === 'manager' ? 'Gestor' : 'Usuário'}</td>
+                                  <td>{i.role === 'manager' ? 'Gestor' : 'UsuÃ¡rio'}</td>
                                   <td>{date(i.expiresAt)}</td>
                                   <td>
                                     <span className="badge">
@@ -1320,7 +1332,7 @@ export default function App() {
             </>
           )}
           <footer>
-            Vercia <span>Comunicação que aproxima.</span>
+            Vercia <span>ComunicaÃ§Ã£o que aproxima.</span>
             <small>
               {remoteDatabase.enabled
                 ? 'Dados sincronizados com o banco compartilhado.'
