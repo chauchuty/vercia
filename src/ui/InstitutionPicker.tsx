@@ -1,4 +1,5 @@
 import ThemeToggle from './ThemeToggle';
+import SyncBadge, { type SyncState } from './SyncBadge';
 import { Building2, LogOut, Plus } from 'lucide-react';
 import type { Institution, User } from '../domain/models';
 import { institutionTextColor } from '../domain/institution';
@@ -8,16 +9,23 @@ export default function InstitutionPicker({
   onSelect,
   onCreate,
   onLogout,
+  syncState,
+  lastSyncAt,
+  onRetrySync,
 }: {
   user: User;
   institutions: Institution[];
   onSelect: (id: string) => void;
   onCreate: () => void;
   onLogout: () => void;
+  syncState: SyncState;
+  lastSyncAt?: Date | null;
+  onRetrySync?: () => void;
 }) {
   return (
     <>
       <header className="standalone-topbar">
+        <SyncBadge state={syncState} lastSyncAt={lastSyncAt} onRetry={onRetrySync} />
         <ThemeToggle />
       </header>
       <main className="auth-main institution-picker">

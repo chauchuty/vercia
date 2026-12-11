@@ -1,4 +1,5 @@
 import ThemeToggle from './ThemeToggle';
+import SyncBadge, { type SyncState } from './SyncBadge';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { DEFAULT_INSTITUTION_COLOR, institutionTextColor } from '../domain/institution';
 import { Building2, LogOut } from 'lucide-react';
@@ -43,6 +44,9 @@ interface Props {
   busy: boolean;
   onBack?: () => void;
   institution?: Institution;
+  syncState: SyncState;
+  lastSyncAt?: Date | null;
+  onRetrySync?: () => void;
 }
 export default function InstitutionSetup({
   user,
@@ -52,12 +56,16 @@ export default function InstitutionSetup({
   busy,
   onBack,
   institution,
+  syncState,
+  lastSyncAt,
+  onRetrySync,
 }: Props) {
   const [acronym, setAcronym] = useState(institution?.acronym || '');
   const [color, setColor] = useState(institution?.color || DEFAULT_INSTITUTION_COLOR);
   return (
     <>
       <header className="standalone-topbar">
+        <SyncBadge state={syncState} lastSyncAt={lastSyncAt} onRetry={onRetrySync} />
         <ThemeToggle />
       </header>
       <main className="auth-main" style={{ minHeight: '100vh' }}>

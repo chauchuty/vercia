@@ -643,6 +643,9 @@ export default function App() {
           session.clear();
           setUserId(null);
         }}
+        syncState={syncState}
+        lastSyncAt={lastSyncAt}
+        onRetrySync={retryRemote}
       />
     );
   if (canManageInstitutions && creatingInstitution)
@@ -687,6 +690,9 @@ export default function App() {
         errorBox={errorBox}
         busy={busy}
         onBack={() => setCreatingInstitution(false)}
+        syncState={syncState}
+        lastSyncAt={lastSyncAt}
+        onRetrySync={retryRemote}
       />
     );
   const actor = user;
