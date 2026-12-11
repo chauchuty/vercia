@@ -437,7 +437,7 @@ export default function App() {
           },
         ],
       });
-      setInstitutionId('');
+      setInstitutionId(id);
       setCreatingInstitution(false);
     });
   }
@@ -853,12 +853,12 @@ export default function App() {
         <button
           type="button"
           className="institution institution-edit"
-          aria-label={`Editar instituição ${institution?.name || ''}`}
           onClick={() => {
             setEditingInstitution(true);
             setCreatingInstitution(true);
           }}
         >
+          <span className="sr-only">Editar instituição</span>
           <span
             className="institution-symbol"
             style={
@@ -869,7 +869,6 @@ export default function App() {
                   }
                 : undefined
             }
-            aria-label={institution ? `Sigla ${institution.acronym}` : undefined}
           >
             {institution?.acronym || <Building2 size={21} />}
           </span>
@@ -950,7 +949,7 @@ export default function App() {
             </button>
             <button
               className="avatar small"
-              aria-label="Minha conta"
+              aria-label={`Minha conta ${user.name.slice(0, 2).toUpperCase()}`}
               onClick={() => openModal('account')}
             >
               {user.name.slice(0, 2).toUpperCase()}

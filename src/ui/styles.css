@@ -85,7 +85,7 @@ small {
 }
 .muted,
 .help {
-  color: #7a8880;
+  color: #5a6a61;
 }
 .help {
   font-size: 12px;
@@ -95,7 +95,7 @@ small {
   font-size: 10px;
   letter-spacing: 1.8px;
   font-weight: 700;
-  color: #84948a;
+  color: #5a6a61;
   display: block;
   margin-bottom: 12px;
 }
@@ -205,7 +205,7 @@ small {
 }
 .institution small {
   font-size: 10px;
-  color: #88938c;
+  color: #5a6a61;
   display: block;
   margin-top: 5px;
 }
@@ -213,7 +213,7 @@ small {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.4px;
-  color: #a5ada8;
+  color: #5a6a61;
   margin: 0 13px 13px;
 }
 nav {
@@ -288,7 +288,7 @@ nav button.active {
   text-decoration: underline;
   cursor: pointer;
 }
-/* Na tela de entrada o selo (e o botão de tentar novamente) fica sempre visível. */
+/* Na tela de entrada o selo (e o botÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o de tentar novamente) fica sempre visÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â­vel. */
 .standalone-topbar .local-chip {
   display: flex;
 }
@@ -313,7 +313,7 @@ nav button.active {
   height: 35px;
   flex-shrink: 0;
   background: #e9eee7;
-  color: #657956;
+  color: #56694a;
   font-size: 11px;
   font-weight: 700;
   border-radius: 50%;
@@ -336,7 +336,7 @@ nav button.active {
 }
 .profile small {
   font-size: 10px;
-  color: #97a097;
+  color: #5a6a61;
   display: block;
   margin-top: 4px;
 }
@@ -346,7 +346,7 @@ nav button.active {
 }
 .settings-nav {
   font-size: 11px;
-  color: #89968c;
+  color: #5a6a61;
   justify-content: flex-start;
   padding: 12px;
   width: 100%;
@@ -366,7 +366,7 @@ nav button.active {
   justify-content: space-between;
   padding: 0 43px;
   font-size: 11px;
-  color: #94a096;
+  color: #5a6a61;
 }
 .topbar > span,
 .topbar > div {
@@ -383,7 +383,7 @@ nav button.active {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #78917c;
+  color: #56694a;
   font-size: 10px;
   margin-right: 10px;
 }
@@ -433,7 +433,7 @@ nav button.active {
 }
 .stat > div > span:first-child {
   font-size: 10px;
-  color: #7e8d82;
+  color: #5a6a61;
 }
 .stat-icon {
   width: 32px;
@@ -468,7 +468,7 @@ nav button.active {
 }
 .stat > small {
   font-size: 9px;
-  color: #9aa49c;
+  color: #5a6a61;
 }
 .dashboard-grid {
   display: grid;
@@ -496,7 +496,7 @@ nav button.active {
 }
 .panel-heading p {
   font-size: 10px;
-  color: #9aa49d;
+  color: #5a6a61;
   margin: 6px 0 0;
 }
 .panel-heading .text-button {
@@ -736,7 +736,7 @@ html[data-theme='dark'] .schedule-field {
 .empty {
   text-align: center;
   padding: 62px 25px;
-  color: #8c9c91;
+  color: #5a6a61;
 }
 .empty > svg {
   background: #f0f5f0;
@@ -773,7 +773,7 @@ html[data-theme='dark'] .schedule-field {
   font-size: 11px;
   padding: 9px 10px;
   border-radius: 5px;
-  color: #92a095;
+  color: #5a6a61;
 }
 .tabs button.selected {
   background: #edf4ee;
@@ -808,7 +808,7 @@ table {
   text-align: left;
 }
 th {
-  color: #9aa69c;
+  color: #5a6a61;
   font-weight: 500;
   background: #fcfdfc;
   font-size: 10px;
@@ -890,7 +890,7 @@ footer {
   padding: 23px 0;
   border-top: 1px solid var(--line);
   font-weight: 700;
-  color: #88988a;
+  color: #5a6a61;
   font-size: 11px;
   display: flex;
   gap: 12px;
@@ -899,13 +899,13 @@ footer {
 footer > span {
   font-size: 9px;
   font-weight: 400;
-  color: #a6b0a6;
+  color: #5a6a61;
 }
 footer > small {
   margin-left: auto;
   font-size: 9px;
   font-weight: 400;
-  color: #a6b0a6;
+  color: #5a6a61;
 }
 .overlay {
   position: fixed;
@@ -1304,7 +1304,7 @@ html[data-theme='dark'] .swipe-confirm-handle {
   justify-content: center;
   gap: 8px;
   font-size: 10px;
-  color: #a1ad9e;
+  color: #5a6a61;
 }
 .local-note span {
   width: 5px;
@@ -1632,7 +1632,7 @@ hr {
 .institution-preview small {
   display: block;
   margin-top: 5px;
-  color: #7a8880;
+  color: #5a6a61;
   font-size: 11px;
 }
 @media (max-width: 620px) {
@@ -1755,6 +1755,56 @@ html[data-theme='dark'] .sidebar nav button.active,
 html[data-theme='dark'] .tabs button.selected {
   background: #315343;
   color: #d9f5e2;
+}
+/* Textos secundÃƒÆ’Ã‚Â¡rios com contraste suficiente no tema escuro. */
+html[data-theme='dark'] nav button,
+html[data-theme='dark'] .profile small,
+html[data-theme='dark'] .topbar,
+html[data-theme='dark'] .eyebrow,
+html[data-theme='dark'] .admin-empty {
+  color: #a7b8ad;
+}
+html[data-theme='dark'] .local-chip {
+  color: #93a69a;
+}
+html[data-theme='dark'] .local-note {
+  color: #a7b8ad;
+}
+html[data-theme='dark'] .institution small,
+html[data-theme='dark'] .nav-label,
+html[data-theme='dark'] .empty {
+  color: #a7b8ad;
+}
+html[data-theme='dark'] .empty h3 {
+  color: #cfe0d4;
+}
+html[data-theme='dark'] footer,
+html[data-theme='dark'] footer > span,
+html[data-theme='dark'] footer > small {
+  color: #a7b8ad;
+}
+html[data-theme='dark'] .tabs button {
+  color: #a7b8ad;
+}
+/* Textos de apoio em cartÃƒÆ’Ã‚Âµes/painÃƒÆ’Ã‚Â©is no tema escuro. */
+html[data-theme='dark'] .panel-heading p,
+html[data-theme='dark'] .page-heading p,
+html[data-theme='dark'] .settings-nav,
+html[data-theme='dark'] .institution-preview small,
+html[data-theme='dark'] .admin-activity-list li span,
+html[data-theme='dark'] .admin-activity-list li small,
+html[data-theme='dark'] .admin-manager-list small,
+html[data-theme='dark'] .report-person p,
+html[data-theme='dark'] .report-activities summary span,
+html[data-theme='dark'] .report-activities small,
+html[data-theme='dark'] .report-activities p,
+html[data-theme='dark'] .invite-details dt,
+html[data-theme='dark'] .recipient-option small {
+  color: #a7b8ad;
+}
+html[data-theme='dark'] .stat > div > span:first-child,
+html[data-theme='dark'] .stat > small {
+  color: #a7b8ad;
 }
 
 .personal-dashboard {
@@ -1888,7 +1938,7 @@ html[data-theme='dark'] .personal-notice-card:hover {
 .admin-empty {
   padding: 22px 24px;
   margin: 0;
-  color: #7a8880;
+  color: #5a6a61;
 }
 .admin-activity-list,
 .admin-manager-list {
@@ -1912,7 +1962,7 @@ html[data-theme='dark'] .personal-notice-card:hover {
 .admin-activity-list li span,
 .admin-activity-list li small,
 .admin-manager-list small {
-  color: #7a8880;
+  color: #5a6a61;
 }
 .admin-manager-list li {
   display: flex;
@@ -2438,7 +2488,7 @@ body:has(.overlay) .theme-toggle {
 }
 .report-person p {
   margin: 2px 0 0;
-  color: #7a8880;
+  color: #5a6a61;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -2481,7 +2531,7 @@ body:has(.overlay) .theme-toggle {
   font-weight: 600;
 }
 .report-activities summary span {
-  color: #7a8880;
+  color: #5a6a61;
   font-weight: 400;
 }
 .report-activities ul {
@@ -2498,7 +2548,7 @@ body:has(.overlay) .theme-toggle {
 }
 .report-activities small,
 .report-activities p {
-  color: #7a8880;
+  color: #5a6a61;
 }
 .report-note {
   margin: 18px 0;
@@ -2790,7 +2840,7 @@ html[data-theme='dark'] .institution-picker-list button:hover {
   margin: 0 0 24px;
 }
 .invite-details dt {
-  color: #7a8880;
+  color: #5a6a61;
   font-size: 12px;
 }
 .invite-details dd {
@@ -2823,14 +2873,14 @@ html[data-theme='dark'] .institution-picker-list button:hover {
   display: block;
 }
 .recipient-option small {
-  color: #7a8880;
+  color: #5a6a61;
   overflow-wrap: anywhere;
 }
 [hidden] {
   display: none !important;
 }
 
-/* Administração aproveita o espaço disponível sem alargar demais os formulários. */
+/* AdministraÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o aproveita o espaÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§o disponÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â­vel sem alargar demais os formulÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡rios. */
 .admin-content {
   max-width: 1600px;
   width: 100%;
@@ -3216,7 +3266,7 @@ html[data-theme='dark'] .recipient-selection-count {
   margin: 0 0 14px;
 }
 
-/* Identidade Vercia: temas por instituição e dashboard mobile. */
+/* Identidade Vercia: temas por instituiÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o e dashboard mobile. */
 :root {
   --green: #1768c5;
   --ink: #122a48;
@@ -3475,7 +3525,7 @@ html[data-theme='dark'] .pixel-workspace .personal-notice-card {
     font-size: 21px;
   }
 }
-/* Cores compartilhadas pelas áreas administrativas e formulários. */
+/* Cores compartilhadas pelas ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡reas administrativas e formulÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡rios. */
 html[data-theme='light'] .primary {
   background: #1768c5;
   color: #fff;
@@ -3489,7 +3539,7 @@ html[data-theme='light'] .tabs button.selected {
   color: #1459a5;
 }
 html[data-theme='dark'] .primary {
-  background: #377bc2;
+  background: #3272b3;
   color: #fff;
 }
 html[data-theme='dark'] .text-button {
@@ -3520,7 +3570,7 @@ html[data-theme='light'] .pixel-workspace .personal-notice-card {
   flex: 0 0 auto;
 }
 
-/* Linguagem visual compartilhada: superfícies claras, azul e formas suaves. */
+/* Linguagem visual compartilhada: superfÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â­cies claras, azul e formas suaves. */
 .vercia-brand {
   color: #10294b;
   font-family: Manrope, sans-serif;
@@ -3562,7 +3612,7 @@ html[data-theme='light'] .local-card {
 html[data-theme='light'] .muted,
 html[data-theme='light'] .help,
 html[data-theme='light'] .page-heading p {
-  color: #60758a;
+  color: #54697d;
 }
 html[data-theme='light'] input,
 html[data-theme='light'] select,
@@ -3726,7 +3776,7 @@ html[data-theme='dark'] .themed-manager .sidebar-bottom::before {
     display: none;
   }
 }
-/* Cenários em pixel art e paleta temática para os dois modos. */
+/* CenÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡rios em pixel art e paleta temÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡tica para os dois modos. */
 .pixel-art {
   background-image: url('../assets/temas-transparentes.png');
   mix-blend-mode: normal;
@@ -3795,7 +3845,7 @@ html[data-theme='dark'] .pixel-landscape {
   background-position-x: var(--sprite-x);
   background-position-y: calc(var(--sprite-y) - 90px);
 }
-/* Proporções da referência: uma coluna compacta, mesmo em telas largas. */
+/* ProporÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Âµes da referÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Âªncia: uma coluna compacta, mesmo em telas largas. */
 .pixel-header,
 .pixel-content,
 .pixel-bottom {

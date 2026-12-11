@@ -67,6 +67,10 @@ Este é um frontend: sem o Firebase configurado, dados, convites e permissões p
 
 A interface usa fontes do Google Fonts com fallback local; os fluxos e dados funcionam sem serviços de backend. A credencial inicial do Administrador é pública e serve apenas para este protótipo local; o armazenamento contém somente seu hash, não a senha em texto puro.
 
+## Acessibilidade
+
+As telas de entrada, administração, gestão e relatórios foram verificadas com o axe-core nos temas claro e escuro, sem violações das regras WCAG 2.1 A/AA: contraste de texto, rótulos acessíveis e nomes que correspondem ao conteúdo visível. O tema escuro usa cores de apoio próprias para manter a leitura confortável. A ferramenta fica em `devDependencies` (`axe-core`) para novas verificações.
+
 ## Validação no navegador
 
 Com o servidor de desenvolvimento ativo em `http://localhost:5173`, execute:
