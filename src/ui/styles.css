@@ -612,7 +612,7 @@ nav button.active {
 .schedule-field label small {
   font-size: 10px;
   font-weight: 500;
-  color: #8d9e90;
+  color: #5a6a61;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1016,7 +1016,7 @@ textarea {
 }
 .check-label small {
   font-size: 11px;
-  color: #8d9e90;
+  color: #5a6a61;
   display: block;
   font-weight: 400;
   margin-top: 5px;
@@ -1037,11 +1037,11 @@ fieldset {
 }
 legend {
   font-size: 11px;
-  color: #72876f;
+  color: #5a6a61;
 }
 legend small {
   font-size: 9px;
-  color: #9aa794;
+  color: #5a6a61;
   margin-left: 7px;
 }
 .modal-actions {
@@ -1789,7 +1789,11 @@ html[data-theme='dark'] .tabs button {
 html[data-theme='dark'] .notice-detail-meta,
 html[data-theme='dark'] .receipt-box p,
 html[data-theme='dark'] .notice-revision small,
-html[data-theme='dark'] .conversation-accordion summary span {
+html[data-theme='dark'] .conversation-accordion summary span,
+html[data-theme='dark'] .check-label small,
+html[data-theme='dark'] .schedule-field label small,
+html[data-theme='dark'] legend,
+html[data-theme='dark'] legend small {
   color: #a7b8ad;
 }
 /* Textos de apoio em cartões/painéis no tema escuro. */
