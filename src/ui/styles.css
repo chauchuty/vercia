@@ -288,7 +288,7 @@ nav button.active {
   text-decoration: underline;
   cursor: pointer;
 }
-/* Na tela de entrada o selo (e o botÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o de tentar novamente) fica sempre visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­vel. */
+/* Na tela de entrada o selo (e o botão de tentar novamente) fica sempre visível. */
 .standalone-topbar .local-chip {
   display: flex;
 }
@@ -1756,7 +1756,7 @@ html[data-theme='dark'] .tabs button.selected {
   background: #315343;
   color: #d9f5e2;
 }
-/* Textos secundÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡rios com contraste suficiente no tema escuro. */
+/* Textos secundários com contraste suficiente no tema escuro. */
 html[data-theme='dark'] nav button,
 html[data-theme='dark'] .profile small,
 html[data-theme='dark'] .topbar,
@@ -1792,7 +1792,7 @@ html[data-theme='dark'] .notice-revision small,
 html[data-theme='dark'] .conversation-accordion summary span {
   color: #a7b8ad;
 }
-/* Textos de apoio em cartÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Âµes/painÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©is no tema escuro. */
+/* Textos de apoio em cartões/painéis no tema escuro. */
 html[data-theme='dark'] .panel-heading p,
 html[data-theme='dark'] .page-heading p,
 html[data-theme='dark'] .settings-nav,
@@ -2892,7 +2892,7 @@ html[data-theme='dark'] .institution-picker-list button:hover {
   display: none !important;
 }
 
-/* AdministraÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o aproveita o espaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§o disponÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­vel sem alargar demais os formulÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡rios. */
+/* Administração aproveita o espaço disponível sem alargar demais os formulários. */
 .admin-content {
   max-width: 1600px;
   width: 100%;
@@ -3278,7 +3278,7 @@ html[data-theme='dark'] .recipient-selection-count {
   margin: 0 0 14px;
 }
 
-/* Identidade Vercia: temas por instituiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o e dashboard mobile. */
+/* Identidade Vercia: temas por instituição e dashboard mobile. */
 :root {
   --green: #1768c5;
   --ink: #122a48;
@@ -3537,7 +3537,7 @@ html[data-theme='dark'] .pixel-workspace .personal-notice-card {
     font-size: 21px;
   }
 }
-/* Cores compartilhadas pelas ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡reas administrativas e formulÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡rios. */
+/* Cores compartilhadas pelas áreas administrativas e formulários. */
 html[data-theme='light'] .primary {
   background: #1768c5;
   color: #fff;
@@ -3582,7 +3582,7 @@ html[data-theme='light'] .pixel-workspace .personal-notice-card {
   flex: 0 0 auto;
 }
 
-/* Linguagem visual compartilhada: superfÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­cies claras, azul e formas suaves. */
+/* Linguagem visual compartilhada: superfícies claras, azul e formas suaves. */
 .vercia-brand {
   color: #10294b;
   font-family: Manrope, sans-serif;
@@ -3788,7 +3788,7 @@ html[data-theme='dark'] .themed-manager .sidebar-bottom::before {
     display: none;
   }
 }
-/* CenÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡rios em pixel art e paleta temÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡tica para os dois modos. */
+/* Cenários em pixel art e paleta temática para os dois modos. */
 .pixel-art {
   background-image: url('../assets/temas-transparentes.png');
   mix-blend-mode: normal;
@@ -3857,7 +3857,7 @@ html[data-theme='dark'] .pixel-landscape {
   background-position-x: var(--sprite-x);
   background-position-y: calc(var(--sprite-y) - 90px);
 }
-/* ProporÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes da referÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âªncia: uma coluna compacta, mesmo em telas largas. */
+/* Proporções da referência: uma coluna compacta, mesmo em telas largas. */
 .pixel-header,
 .pixel-content,
 .pixel-bottom {
