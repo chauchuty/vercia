@@ -9,10 +9,36 @@ import {
 } from './firebase';
 import { parseDatabase } from './storage';
 
+/**
+ * Atividades de gestor são um registro auxiliar. Uma atividade apontando para
+ * uma conta removida não pode impedir todos os navegadores de abrir o banco:
+ * essas entradas são descartadas na leitura (o restante continua validado).
+ */
+function withoutDanglingActivities(payload: unknown): unknown {
+  if (typeof payload !== 'object' || payload === null) return payload;
+  const data = payload as { users?: unknown; managerActivities?: unknown };
+  if (!Array.isArray(data.users) || !Array.isArray(data.managerActivities)) return payload;
+  const userIds = new Set(
+    data.users
+      .map((user) =>
+        typeof user === 'object' && user !== null ? (user as { id?: unknown }).id : undefined,
+      )
+      .filter((id): id is string => typeof id === 'string'),
+  );
+  const managerActivities = data.managerActivities.filter((activity) => {
+    if (typeof activity !== 'object' || activity === null) return true;
+    const userId = (activity as { userId?: unknown }).userId;
+    // Entradas malformadas ficam para o validador recusar o documento.
+    return typeof userId !== 'string' || userIds.has(userId);
+  });
+  if (managerActivities.length === data.managerActivities.length) return payload;
+  return { ...data, managerActivities };
+}
+
 /** Converte o documento do Firestore na base validada que o app já conhece. */
 export function toDatabase(payload: unknown): Database {
   if (!payload) throw Error('O banco compartilhado ainda não possui dados.');
-  return parseDatabase(JSON.stringify(payload));
+  return parseDatabase(JSON.stringify(withoutDanglingActivities(payload)));
 }
 
 /** Outra aba/dispositivo gravou entre a leitura e a gravação desta alteração. */
